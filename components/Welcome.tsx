@@ -1,0 +1,83 @@
+// Welcome screen: three rules, Start (or Continue a saved run), and Settings.
+// The game teaches the rest by playing.
+
+import { rupees } from "@/lib/format";
+import { Settings } from "lucide-react";
+import { SETTINGS } from "@/lib/engine/settings";
+
+type Props = {
+  bestScore: number | null;
+  savedMonth: number | null; // month of a saved run, or null if none
+  onStart: () => void;
+  onContinue: () => void;
+  onSettings: () => void;
+};
+
+export default function Welcome({ bestScore, savedMonth, onStart, onContinue, onSettings }: Props) {
+  return (
+    <div className="flex flex-1 flex-col justify-between p-6">
+      <div className="pt-6">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-semibold uppercase tracking-widest text-neutral-400">Level 1 · Fresher</p>
+          <button onClick={onSettings} aria-label="Settings" className="flex h-11 min-w-11 items-center justify-center rounded-full bg-neutral-900 px-4 text-sm font-semibold">
+            <Settings aria-hidden size={16} className="mr-1.5" />
+            Settings
+          </button>
+        </div>
+        <h1 className="mt-2 text-5xl font-black leading-none">Salary Survival</h1>
+        <p className="mt-4 text-lg text-neutral-300">
+          First job. {rupees(SETTINGS.level1.salary)} in-hand. Rent is {rupees(SETTINGS.level1.rent)}, your friends have plans, and Mom
+          wants to visit for Diwali. Survive {SETTINGS.level1.months} months without going broke.
+        </p>
+
+        <ol className="mt-10 space-y-4 text-lg">
+          <Rule n={1}>Payday: split your salary into five jars.</Rule>
+          <Rule n={2}>
+            Walk the city. People will ask for money. Swipe right for yes, left for no. You get {SETTINGS.level1.cardSeconds} seconds.
+          </Rule>
+          <Rule n={3}>
+            End on a score of {SETTINGS.passScore}+. Miss a payment, burn out or fall for a scam: that&apos;s a strike. Three and you&apos;re out.
+          </Rule>
+        </ol>
+      </div>
+
+      <div className="space-y-3 pb-4">
+        {bestScore !== null && (
+          <p className="text-center text-neutral-300">
+            Best score: <b className="text-white">{bestScore}</b>
+          </p>
+        )}
+        {/* With a saved run, Continue is the main button and New game the second. */}
+        {savedMonth !== null && (
+          <button autoFocus onClick={onContinue} className="h-14 w-full rounded-2xl bg-lime-300 text-lg font-bold text-neutral-950 active:scale-[0.98]">
+            Continue · Month {savedMonth}
+          </button>
+        )}
+        <button
+          autoFocus={savedMonth === null}
+          onClick={onStart}
+          className={`h-14 w-full rounded-2xl text-lg font-bold active:scale-[0.98] ${
+            savedMonth === null ? "bg-neutral-900 text-white" : "bg-neutral-900 text-white ring-2 ring-neutral-700"
+          }`}
+        >
+          {savedMonth === null ? "Start" : "New game"}
+        </button>
+        <p className="text-center text-sm text-neutral-400">A game for learning. Not financial advice. All banks and brands are made up.</p>
+        {(process.env.NEXT_PUBLIC_CLARITY_ID || process.env.NEXT_PUBLIC_POSTHOG_KEY) && (
+          <p className="mt-2 text-center text-xs text-neutral-500">
+            Play-test build: we record anonymous gameplay (taps, screens, scores) to improve the game. No names or emails.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Rule({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-800 text-sm font-bold text-lime-300">{n}</span>
+      <span>{children}</span>
+    </li>
+  );
+}

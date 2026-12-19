@@ -1,0 +1,91 @@
+"use client";
+// Budget screen: five jar sliders, pre-filled, in ₹500 steps.
+// A slider can never take more than the money still unallocated.
+
+import { useState } from "react";
+import { SETTINGS } from "@/lib/engine/settings";
+import { budgetProblem, jarTotal } from "@/lib/engine/month";
+import type { Jars } from "@/lib/engine/types";
+import { CreditCard, House, PartyPopper, ShieldCheck, TrendingUp, type LucideIcon } from "lucide-react";
+import { rupees } from "@/lib/format";
+
+type Props = { month: number; salary: number; startJars: Jars; minimumDue: number; onDone: (jars: Jars) => void };
+
+// Each jar has a Lucide icon (MIT), so the five rows can be told apart at a glance.
+const JARS: { key: keyof Jars; name: string; hint: string; Icon: LucideIcon }[] = [
+  { key: "needs", name: "Needs", hint: "Rent, food, bills", Icon: House },
+  { key: "wants", name: "Wants", hint: "Fun money: what cards don't use goes on treats", Icon: PartyPopper },
+  { key: "emergency", name: "Emergency fund", hint: "For surprises", Icon: ShieldCheck },
+  { key: "sip", name: "SIP", hint: "Monthly investing", Icon: TrendingUp },
+  { key: "emi", name: "EMI", hint: "Pays off debt", Icon: CreditCard },
+];
+
+export default function Budget({ month, salary, startJars, minimumDue, onDone }: Props) {
+  const [jars, setJars] = useState<Jars>(startJars);
+  const unallocated = salary - jarTotal(jars);
+  const problem = budgetProblem(jars);
+
+  // Moves one slider, capped so the jars never add up to more than the salary.
+  const setJar = (key: keyof Jars, value: number) => {
+    const max = jars[key] + unallocated;
+    setJars({ ...jars, [key]: Math.min(value, max) });
+  };
+
+  // The floor each jar may not go below (shown as a warning, not a hard stop, for EMI).
+  const floorFor = (key: keyof Jars) => (key === "needs" ? SETTINGS.needsFloor : key === "emi" ? minimumDue : 0);
+
+  return (
+    <div className="flex flex-1 flex-col p-6">
+      <p className="pt-4 text-sm font-semibold uppercase tracking-widest text-neutral-400">Month {month} · Budget</p>
+      <div className="mt-3 flex items-baseline justify-between">
+        <span className="font-semibold">Unallocated</span>
+        <span className={`font-display text-2xl font-bold ${unallocated > 0 ? "text-lime-300" : "text-white"}`}>{rupees(unallocated)}</span>
+      </div>
+      <p className="text-sm text-neutral-400">Anything left unallocated stays as cash in hand.</p>
+
+      <div className="mt-4 flex-1 space-y-3">
+        {JARS.map(({ key, name, hint, Icon }) => {
+          const floor = floorFor(key);
+          const danger = jars[key] < floor;
+          return (
+            <div key={key} className={`rounded-xl p-3 ${danger ? "bg-red-950/40 ring-2 ring-red-400" : "bg-neutral-900"}`}>
+              <div className="flex items-baseline justify-between">
+                <span className="flex items-center gap-2 font-bold">
+                  <Icon aria-hidden size={16} className="text-lime-300" />
+                  {danger && <span aria-label="warning" className="mr-1 inline-block h-2 w-2 rounded-full bg-red-500 align-middle" />}
+                  {name}
+                </span>
+                <span className="font-mono font-bold">
+                  {rupees(jars[key])} <span className="text-neutral-400">{Math.round((jars[key] / salary) * 100)}%</span>
+                </span>
+              </div>
+              <input
+                type="range"
+                className="w-full"
+                min={0}
+                max={salary}
+                step={SETTINGS.sliderStep}
+                value={jars[key]}
+                onChange={(e) => setJar(key, Number(e.target.value))}
+                aria-label={name}
+              />
+              <p className={`text-sm ${danger ? "font-semibold text-red-400" : "text-neutral-400"}`}>
+                {danger ? `At least ${rupees(floor)} needed` : hint}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+
+      {problem && <p className="mt-3 text-center font-semibold text-red-400">{problem}</p>}
+      <button
+        autoFocus
+        onClick={() => onDone(jars)}
+        disabled={problem !== null}
+        className="mt-3 mb-4 h-14 w-full rounded-2xl bg-lime-300 text-lg font-bold text-neutral-950 active:scale-[0.98] disabled:opacity-40"
+      >
+        Looks good
+      </button>
+    </div>
+  );
+}

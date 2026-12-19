@@ -1,0 +1,85 @@
+[
+  {
+    "month": 1,
+    "from": "Mom",
+    "text": "First salary! Can I come for Diwali this year?"
+  },
+  {
+    "month": 1,
+    "from": "Mom",
+    "text": "Tickets and all, ₹25,000 maybe. Only if you can."
+  },
+  {
+    "month": 1,
+    "from": "Venkatesh uncle",
+    "text": "Rent by the 5th. No excuses. Welcome to Shanti PG."
+  },
+  {
+    "month": 1,
+    "from": "Rohan",
+    "text": "salary day = chai on you. tapri, 7pm"
+  },
+  {
+    "month": 2,
+    "from": "Mom",
+    "text": "Saving for Diwali? I've already told Masi I'm coming.",
+    "when": "onTrack"
+  },
+  {
+    "month": 2,
+    "from": "Mom",
+    "text": "It's okay if Diwali doesn't work out this year.",
+    "when": "behind"
+  },
+  {
+    "month": 2,
+    "from": "Bharosa Bank",
+    "text": "Bharosa Bank never asks for your OTP. Never share it."
+  },
+  {
+    "month": 3,
+    "from": "Mom",
+    "text": "Uncle got an OTP call too. These people!",
+    "when": "scamSafe"
+  },
+  {
+    "month": 3,
+    "from": "Mom",
+    "text": "The bank called about that OTP. Are you okay?",
+    "when": "scamFell"
+  },
+  {
+    "month": 3,
+    "from": "Rohan",
+    "text": "how are you saving AND going out. teach me",
+    "when": "onTrack"
+  },
+  {
+    "month": 3,
+    "from": "Rohan",
+    "text": "you've been ghosting the group. all good?",
+    "when": "lowHappiness"
+  },
+  {
+    "month": 3,
+    "from": "Venkatesh uncle",
+    "text": "Card bills piling up? Rent still comes first.",
+    "when": "debt"
+  },
+  {
+    "month": 4,
+    "from": "Mom",
+    "text": "Last month before Diwali. How are we looking?"
+  },
+  {
+    "month": 4,
+    "from": "Mom",
+    "text": "I've told the whole colony I'm visiting.",
+    "when": "onTrack"
+  },
+  {
+    "month": 4,
+    "from": "Priya from HR",
+    "text": "Appraisal cycle opens next month. Keep it steady."
+  }
+]

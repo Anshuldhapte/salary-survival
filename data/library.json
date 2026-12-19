@@ -1,0 +1,93 @@
+[
+  {
+    "id": "ef-why",
+    "tags": [
+      "emergency"
+    ],
+    "text": "Keep 3 to 6 months of expenses aside for surprises. Start small, but start.",
+    "source": "NCFE",
+    "url": "https://www.ncfe.org.in/"
+  },
+  {
+    "id": "ef-where",
+    "tags": [
+      "emergency"
+    ],
+    "text": "Emergency money should be easy to reach: a savings account or liquid fund, not stocks.",
+    "source": "NCFE",
+    "url": "https://www.ncfe.org.in/"
+  },
+  {
+    "id": "card-min-due",
+    "tags": [
+      "debt"
+    ],
+    "text": "Paying only the minimum due keeps interest running on the rest. Clear the full bill.",
+    "source": "RBI",
+    "url": "https://www.rbi.org.in/"
+  },
+  {
+    "id": "card-limit",
+    "tags": [
+      "debt"
+    ],
+    "text": "A credit limit is not your money. Spend only what you can repay this month.",
+    "source": "RBI",
+    "url": "https://www.rbi.org.in/"
+  },
+  {
+    "id": "sip-habit",
+    "tags": [
+      "sip"
+    ],
+    "text": "A small SIP every month builds the habit. Time in the market matters most.",
+    "source": "SEBI investor education",
+    "url": "https://investor.sebi.gov.in/"
+  },
+  {
+    "id": "sip-risk",
+    "tags": [
+      "sip"
+    ],
+    "text": "Mutual funds carry market risk. Read the scheme papers before you invest.",
+    "source": "SEBI investor education",
+    "url": "https://investor.sebi.gov.in/"
+  },
+  {
+    "id": "scam-otp",
+    "tags": [
+      "scam"
+    ],
+    "text": "No bank asks for your OTP, PIN or password. Anyone who does is a fraudster.",
+    "source": "RBI",
+    "url": "https://www.rbi.org.in/"
+  },
+  {
+    "id": "scam-1930",
+    "tags": [
+      "scam"
+    ],
+    "text": "Cheated online? Call 1930 or report at cybercrime.gov.in quickly.",
+    "source": "cybercrime.gov.in",
+    "url": "https://cybercrime.gov.in/"
+  },
+  {
+    "id": "budget-split",
+    "tags": [
+      "budget"
+    ],
+    "text": "Decide your split on payday: needs first, savings next, then fun money.",
+    "source": "NCFE",
+    "url": "https://www.ncfe.org.in/"
+  },
+  {
+    "id": "budget-track",
+    "tags": [
+      "budget",
+      "happy"
+    ],
+    "text": "Fun money is part of the plan. Budget for it so you don't feel guilty.",
+    "source": "NCFE",
+    "url": "https://www.ncfe.org.in/"
+  }
+]

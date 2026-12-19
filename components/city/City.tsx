@@ -1,0 +1,366 @@
+"use client";
+// The month, played in a small 3D city. This month's cards become people you walk up to:
+// Rohan waits at the café, Priya at the office, Venkatesh uncle at home, and Mom phones.
+// Meeting someone opens their card (the same timed SwipeCard as before).
+// When everyone is met, walk home to end the month.
+//
+// Story touches: people mention what you did last time (memory lines) and speak out loud,
+// Raju at the chai stall gives tips, a stranger at the bus stop tries an OTP scam in one
+// month, the day runs from morning to evening as you go, and low happiness brings rain.
+//
+// The 3D part (cityScene.ts) only draws and moves; every money rule still runs in
+// lib/engine through Game.tsx. If the phone can't do 3D (no WebGL), the cards are
+// simply shown one after another, so the game still works.
+
+import { useEffect, useRef, useState } from "react";
+import SwipeCard from "../SwipeCard";
+import Joystick from "./Joystick";
+import type { CityScene, Target } from "./cityScene";
+import type { View } from "./camera";
+import type { ModelName } from "./models";
+import type { Card, GameState } from "@/lib/engine/types";
+import { SETTINGS } from "@/lib/engine/settings";
+import { BUS_STOP, CHAI_STALL, CHARACTER_PLACE, SWIGGO_HUB, placeById } from "@/lib/city/world";
+import { rupees } from "@/lib/format";
+import { moveWithCollisions } from "@/lib/city/move";
+
+/**
+ * Where the n-th person at a building stands: the door, then beside it. Spots inside
+ * something solid (a tree, a bench) are skipped, so nobody stands where you can't reach.
+ */
+function freeSpot(x: number, z: number, n: number) {
+  const tries = [0, 2.6, -2.6, 5.2, -5.2].flatMap((dx) => [{ x: x + dx, z }, { x: x + dx, z: z + 2 }, { x: x + dx, z: z - 2 }]);
+  const free = tries.filter((p) => {
+    const q = moveWithCollisions(p.x, p.z, 0, 0);
+    return Math.hypot(q.x - p.x, q.z - p.z) < 0.01;
+  });
+  return free[n] ?? free[free.length - 1] ?? { x, z };
+}
+import { setRain, sfx, startAmbience, stopAmbience } from "@/lib/sound";
+import { startMusic, stopMusic } from "@/lib/music";
+import { speak, stopSpeaking } from "@/lib/voice";
+import { memoryLine, wearing } from "@/lib/story/memory";
+import { ChaiPanel, InfoPanel, ScamPanel } from "./Panels";
+
+type Props = {
+  state: GameState;
+  cards: Card[]; // this month's cards
+  allCards: Card[]; // every card, to look up past decisions
+  doneIds: string[]; // cards already decided this month
+  seconds: number; // time to decide on one card
+  reduceMotion: boolean;
+  onDecide: (card: Card, accepted: boolean, timedOut: boolean) => void;
+  onScam: (saidOtp: boolean) => void;
+  onGoHome: () => void; // ends the month
+  gigRunsLeft: number; // Delivery rush rides left this month
+  onGig: () => void; // opens a Delivery rush ride
+  spawn?: { x: number; z: number }; // where you appear (after a ride: by the Swiggo hub)
+};
+
+// Shirt colour for each person, so they're easy to tell apart.
+const SHIRTS: Record<Card["character"], number> = {
+  Rohan: 0x3b82f6,
+  "Priya from HR": 0x9333ea,
+  "Venkatesh uncle": 0x78716c,
+  Mom: 0xec4899,
+};
+
+// Which animated model plays each person.
+const MODEL: Record<Card["character"], ModelName> = {
+  Rohan: "man_hoodie",
+  "Priya from HR": "woman_suit",
+  "Venkatesh uncle": "man_worker",
+  Mom: "woman_casual",
+};
+
+const HOME_TARGET = "home";
+const GIG_TARGET = "gig";
+// The view the player last picked. Kept outside React so it survives from month to month.
+let lastView: View = "third";
+const VIEWS: View[] = ["third", "first", "map"];
+const VIEW_NAMES: Record<View, string> = { third: "3rd person", first: "1st person", map: "Map" };
+
+// Places that open a panel but aren't this month's cards.
+type Info = "atm" | "mall" | "chai" | "scam";
+
+export default function City({ state, cards, allCards, doneIds, seconds, reduceMotion, onDecide, onScam, onGoHome, gigRunsLeft, onGig, spawn }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<CityScene | null>(null);
+  const [failed, setFailed] = useState(false); // true if 3D isn't available
+  const [openId, setOpenId] = useState<string | null>(null); // the card being decided
+  const [ringing, setRinging] = useState(false); // Mom is calling
+  const [sceneReady, setSceneReady] = useState(false); // the 3D city has been built
+  const [info, setInfo] = useState<Info | null>(null); // the ATM or mall panel, if open
+  const busy = openId !== null || info !== null; // something is on screen: stop walking
+  const [view, setView] = useState<View>(lastView);
+
+  const remaining = cards.filter((c) => !doneIds.includes(c.id));
+  // One month has the bus-stop scam: you must pass the stranger before going home.
+  const scamMonth = state.month === SETTINGS.story.scamMonth;
+  const scamDone = !scamMonth || doneIds.includes(SETTINGS.story.scamId);
+  const allDone = remaining.length === 0 && scamDone;
+  const encounters = cards.length + (scamMonth ? 1 : 0);
+  const dayProgress = (encounters - remaining.length - (scamDone ? 0 : 1)) / Math.max(1, encounters); // 0 morning … 1 evening
+  const momCard = remaining.find((c) => CHARACTER_PLACE[c.character] === null);
+  const openCard = cards.find((c) => c.id === openId) ?? null;
+
+  // What happens when the player walks up to a target. Kept in a ref so the
+  // scene (made once) always calls the latest version.
+  const reachRef = useRef<(id: string) => void>(() => {});
+  useEffect(() => {
+    reachRef.current = (id: string) => {
+      if (id === HOME_TARGET) return onGoHome();
+      if (id === GIG_TARGET) return onGig();
+      sfx.tap();
+      if (id === "atm" || id === "mall" || id === "chai" || id === "scam") setInfo(id);
+      else setOpenId(id);
+    };
+  });
+
+  // Build the 3D city once. three.js is loaded only now, so the first screens stay light.
+  useEffect(() => {
+    let cancelled = false;
+    import("./cityScene")
+      .then(({ createCityScene }) => {
+        if (cancelled || !canvasRef.current) return;
+        sceneRef.current = createCityScene(canvasRef.current, {
+          reduceMotion,
+          onReach: (id) => reachRef.current(id),
+          onStep: () => sfx.step(),
+          wearing: wearing(state.history, allCards),
+          spawn,
+        });
+        sceneRef.current.setView(lastView);
+        setSceneReady(true);
+      })
+      .catch(() => setFailed(true));
+    startAmbience(); // traffic hum, birds, the odd horn
+    startMusic(); // a quiet lo-fi loop under it
+    return () => {
+      cancelled = true;
+      sceneRef.current?.dispose();
+      sceneRef.current = null;
+      stopAmbience();
+      stopMusic();
+      stopSpeaking();
+    };
+    // Built once per month: the history (what you wear) can't change mid-month.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduceMotion]);
+
+  // The sky follows your day and your mood: morning to evening as you meet people,
+  // and grey skies with rain when happiness drops low.
+  const rainy = state.happiness < SETTINGS.lowHappiness;
+  useEffect(() => {
+    sceneRef.current?.setDay(dayProgress, rainy);
+    setRain(rainy);
+  }, [dayProgress, rainy, sceneReady]);
+
+  // Tell the scene who is waiting where. Two people at one building stand side by side.
+  useEffect(() => {
+    if (!sceneReady || !sceneRef.current) return;
+    const targets: Target[] = [];
+    const usedPlaces: Record<string, number> = {};
+    for (const c of remaining) {
+      const placeId = CHARACTER_PLACE[c.character];
+      if (!placeId) continue; // Mom phones instead
+      const door = placeById(placeId).door;
+      const n = (usedPlaces[placeId] = (usedPlaces[placeId] ?? -1) + 1);
+      const spot = freeSpot(door.x, door.z, n);
+      targets.push({ id: c.id, x: spot.x, z: spot.z, label: c.character, kind: "person", color: SHIRTS[c.character], model: MODEL[c.character] });
+    }
+    const bank = placeById("bank").door;
+    const mall = placeById("mall").door;
+    targets.push({ id: "atm", x: bank.x, z: bank.z, label: "ATM", kind: "info", color: 0 });
+    targets.push({ id: "mall", x: mall.x, z: mall.z, label: "ShopKart sale", kind: "info", color: 0 });
+    targets.push({ id: "chai", x: CHAI_STALL.x, z: CHAI_STALL.z, label: "Raju · chai & tips", kind: "info", color: 0 });
+    if (gigRunsLeft > 0)
+      targets.push({ id: GIG_TARGET, x: SWIGGO_HUB.x, z: SWIGGO_HUB.z, label: `Swiggo · ride & earn (${gigRunsLeft})`, kind: "gig", color: 0xf97316, model: "woman_punk" });
+    if (!scamDone) targets.push({ id: "scam", x: BUS_STOP.x, z: BUS_STOP.z, label: "Stranger", kind: "person", color: 0x111827, model: "man_business" });
+    if (allDone) {
+      const door = placeById("home").door;
+      targets.push({ id: HOME_TARGET, x: door.x, z: door.z, label: "Go home · end month", kind: "home", color: 0 });
+    }
+    sceneRef.current.setTargets(targets);
+  });
+
+  // Pause walking while a card or a call is on screen.
+  useEffect(() => sceneRef.current?.setPaused(busy), [busy, sceneReady]);
+
+  // Mom calls a few seconds after you step out (and again if she has a second card).
+  useEffect(() => {
+    if (!momCard || ringing || busy) return;
+    const t = setTimeout(() => setRinging(true), SETTINGS.city.phoneRingSeconds * 1000);
+    return () => clearTimeout(t);
+  }, [momCard, ringing, busy]);
+  // The phone keeps ringing until you answer.
+  useEffect(() => {
+    if (!ringing) return;
+    sfx.ring();
+    const t = setInterval(() => sfx.ring(), 1500);
+    return () => clearInterval(t);
+  }, [ringing]);
+
+  // When a card opens, the person speaks: first what they remember, then their line.
+  const memory = openCard ? memoryLine(openCard.character, state.history, allCards) : null;
+  useEffect(() => {
+    if (!openCard) return;
+    speak(memory ? `${memory} ${openCard.text}` : openCard.text, openCard.character);
+  }, [openCard, memory]);
+
+  // Switch camera: 3rd person → 1st person → map → 3rd person. The V key does the same.
+  const nextView = () => {
+    const v = VIEWS[(VIEWS.indexOf(lastView) + 1) % VIEWS.length];
+    lastView = v;
+    setView(v);
+    sceneRef.current?.setView(v);
+  };
+  const nextViewRef = useRef(nextView);
+  useEffect(() => {
+    nextViewRef.current = nextView;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "v" && !e.repeat) nextViewRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const decide = (card: Card, accepted: boolean, timedOut: boolean) => {
+    stopSpeaking();
+    setOpenId(null);
+    onDecide(card, accepted, timedOut);
+  };
+  const decideScam = (saidOtp: boolean) => {
+    stopSpeaking();
+    setInfo(null);
+    onScam(saidOtp);
+  };
+
+  // ---- No 3D: show the cards one after another, like the old Month screen ----
+  if (failed) {
+    const next = remaining[0];
+    return (
+      <div className="flex flex-1 flex-col p-6">
+        <Hud state={state} />
+        {next ? (
+          <SwipeCard key={next.id} card={next} seconds={seconds} reduceMotion={reduceMotion} onDecide={(a, t) => decide(next, a, t)} />
+        ) : (
+          <button onClick={onGoHome} className="mt-auto min-h-14 rounded-2xl bg-neutral-900 p-3 font-bold text-white">
+            End the month
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative flex flex-1 overflow-hidden">
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-label="A small city you can walk around" />
+
+      {/* Top: money and who to meet */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 p-4">
+        <div className="rounded-2xl bg-neutral-950/75 text-white backdrop-blur p-3 shadow">
+          <Hud state={state} />
+          <ul className="mt-2 space-y-0.5 text-sm">
+            {cards.map((c) => {
+              const placeId = CHARACTER_PLACE[c.character];
+              const where = placeId ? `at ${placeById(placeId).label.split(" · ")[0]}` : "will call you";
+              const done = doneIds.includes(c.id);
+              return (
+                <li key={c.id} className={done ? "text-neutral-500 line-through" : "font-semibold"}>
+                  {done ? "✓" : "○"} {c.character} {where}
+                </li>
+              );
+            })}
+            {scamMonth && (
+              <li className={scamDone ? "text-neutral-500 line-through" : "font-semibold"}>
+                {scamDone ? "✓" : "○"} Someone is waving at the bus stop
+              </li>
+            )}
+            {gigRunsLeft > 0 && (
+              <li className="text-orange-300">
+                + Side hustle: Swiggo hub, {gigRunsLeft} {gigRunsLeft === 1 ? "ride" : "rides"} left
+              </li>
+            )}
+            {allDone && <li className="font-bold text-lime-300">→ Walk home to end the month</li>}
+          </ul>
+        </div>
+        <div className="mt-2 flex items-center justify-between">
+          <span className="rounded-full bg-black/40 px-3 py-1 text-xs text-white">Drag to look around</span>
+          <button
+            onClick={nextView}
+            aria-label={`Camera: ${VIEW_NAMES[view]}. Tap to switch (V key).`}
+            className="pointer-events-auto min-h-11 rounded-full bg-neutral-950/75 text-white backdrop-blur px-4 text-sm font-bold shadow"
+          >
+            {VIEW_NAMES[view]}
+          </button>
+        </div>
+      </div>
+
+      {/* Mom's call */}
+      {ringing && momCard && !busy && (
+        <div className="absolute inset-x-4 top-1/3 rounded-2xl bg-neutral-900 p-4 text-white shadow-xl">
+          <p className="text-lg font-bold">Mom is calling…</p>
+          <button
+            autoFocus
+            onClick={() => {
+              setRinging(false);
+              setOpenId(momCard.id);
+            }}
+            className="mt-3 min-h-12 w-full rounded-xl bg-emerald-500 font-bold text-white"
+          >
+            Answer
+          </button>
+        </div>
+      )}
+
+      {/* Bottom: the joystick */}
+      {(info === "atm" || info === "mall") && <InfoPanel kind={info} state={state} onClose={() => setInfo(null)} />}
+      {info === "chai" && (
+        <ChaiPanel
+          state={state}
+          onClose={() => {
+            stopSpeaking();
+            setInfo(null);
+          }}
+        />
+      )}
+      {info === "scam" && <ScamPanel onDecide={decideScam} />}
+
+      {!busy && (
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2">
+          <Joystick onMove={(x, z) => sceneRef.current?.setInput(x, z)} />
+        </div>
+      )}
+
+      {/* The card, when you've met someone */}
+      {openCard && (
+        <div className="absolute inset-0 flex flex-col bg-black/40 p-4 pt-24">
+          <div className="flex flex-1 flex-col rounded-3xl bg-neutral-950 p-4">
+            {memory && (
+              <p className="mb-2 rounded-xl bg-amber-300/10 p-2 text-sm text-amber-200">
+                <b>{openCard.character}:</b> &ldquo;{memory}&rdquo;
+              </p>
+            )}
+            <SwipeCard key={openCard.id} card={openCard} seconds={seconds} reduceMotion={reduceMotion} onDecide={(a, t) => decide(openCard, a, t)} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Month number and the three numbers you watch while spending. */
+function Hud({ state }: { state: GameState }) {
+  return (
+    // Small phones (320 px) get a smaller font so the row never wraps or overlaps.
+    <div className="flex items-baseline justify-between gap-x-2 whitespace-nowrap text-xs min-[360px]:text-sm">
+      <span className="font-semibold uppercase tracking-wide text-neutral-400">Month {state.month}</span>
+      <span>Wants <b>{rupees(state.wantsLeft)}</b></span>
+      <span>Cash <b>{rupees(state.cash)}</b></span>
+      <span>Mood <b>{state.happiness}</b></span>
+    </div>
+  );
+}

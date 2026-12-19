@@ -1,0 +1,89 @@
+"use client";
+// Level end: either Level complete (with 0–3 stars) or Game over, plus Restart.
+
+import { starsFor } from "@/lib/engine/score";
+import { goalMet } from "@/lib/engine/story";
+import { SETTINGS } from "@/lib/engine/settings";
+import type { GameState } from "@/lib/engine/types";
+import { rupees } from "@/lib/format";
+import { track } from "@/lib/analytics";
+
+// A Google Form (or any form) link for play-testers. Set it in .env.local / Vercel.
+const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL;
+
+type Props = { state: GameState; score: number; bestScore: number | null; isNewBest: boolean; onRestart: () => void };
+
+export default function LevelEnd({ state, score, bestScore, isNewBest, onRestart }: Props) {
+  const won = state.status === "level-complete";
+  const stars = starsFor(score);
+
+  return (
+    <div className="flex flex-1 flex-col justify-between p-6 text-center">
+      <div className="pt-12">
+        <p className="text-sm font-semibold uppercase tracking-widest text-neutral-400">Level 1 · Fresher</p>
+        <h1 className="mt-2 text-4xl font-black">{won ? "You survived." : "Run over."}</h1>
+        <p className="mt-2 text-lg text-neutral-400">
+          {won
+            ? "Four months of salary, and you're still standing."
+            : state.strikes >= SETTINGS.maxStrikes
+              ? "Three strikes. Better here than with real rupees."
+              : `You made it to month ${SETTINGS.level1.months}, but you needed a score of ${SETTINGS.passScore}.`}
+        </p>
+
+        {/* The year's goal decides the story ending (separate from the score). */}
+        <p className="mt-4 rounded-2xl bg-amber-300/10 p-3 font-semibold text-amber-200">
+          {goalMet(state)
+            ? "Mom came to the city for Diwali. She hasn't stopped telling the colony."
+            : "Mom: \"Next Diwali, beta. Save a little more and I'll come.\""}
+        </p>
+
+        {won && (
+          <p role="img" className="mt-6 text-5xl text-lime-300" aria-label={`${stars} of 3 stars`}>
+            {[1, 2, 3].map((n) => (n <= stars ? "★" : "☆")).join(" ")}
+          </p>
+        )}
+
+        <div className="mt-6 rounded-3xl bg-neutral-900 p-5 text-white ring-1 ring-white/10">
+          <p className="text-sm text-neutral-400">Money Health Score</p>
+          <p className="text-6xl font-black">{score}</p>
+          {isNewBest ? (
+            <p className="font-bold text-emerald-400">New best score!</p>
+          ) : (
+            bestScore !== null && <p className="text-neutral-400">Best: {bestScore}</p>
+          )}
+        </div>
+
+        <div className="mt-4 grid grid-cols-3 gap-2 text-sm">
+          <Stat label="Emergency" value={rupees(state.emergencyFund)} />
+          <Stat label="Invested" value={rupees(state.investments)} />
+          <Stat label="Debt" value={rupees(state.debt)} />
+        </div>
+      </div>
+
+      {/* Play-test feedback (Milestone 3 proof): shown only when a form link is set. */}
+      {FEEDBACK_URL && (
+        <a
+          href={FEEDBACK_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => track("feedback_click", { score })}
+          className="mb-3 flex h-12 w-full items-center justify-center rounded-2xl text-base font-bold text-lime-300 ring-2 ring-lime-300/60"
+        >
+          Tell us what you thought (1 min)
+        </a>
+      )}
+      <button autoFocus onClick={onRestart} className="mb-4 h-14 w-full rounded-2xl bg-lime-300 text-lg font-bold text-neutral-950 active:scale-[0.98]">
+        Play again
+      </button>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl bg-neutral-900 p-2">
+      <p className="text-neutral-400">{label}</p>
+      <p className="font-bold">{value}</p>
+    </div>
+  );
+}

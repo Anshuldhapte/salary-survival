@@ -1,0 +1,196 @@
+[
+  {
+    "id": "rohan-goa",
+    "character": "Rohan",
+    "text": "Goa this weekend. Flights ₹12k. Whole group's in. You?",
+    "accept": {
+      "label": "Book it",
+      "money": -12000,
+      "happiness": 15
+    },
+    "decline": {
+      "label": "Pass",
+      "money": 0,
+      "happiness": -10
+    },
+    "lesson": "A trip on this month's salary is a trip on next month's too.",
+    "wear": "shades"
+  },
+  {
+    "id": "rohan-dinner",
+    "character": "Rohan",
+    "text": "Birthday at that rooftop bar. Split's ₹2,500. Don't be that guy.",
+    "accept": {
+      "label": "I'm there",
+      "money": -2500,
+      "happiness": 10
+    },
+    "decline": {
+      "label": "Skip",
+      "money": 0,
+      "happiness": -12
+    },
+    "lesson": "Planned fun is fine. That's literally what the Wants jar is for."
+  },
+  {
+    "id": "rohan-sneakers",
+    "character": "Rohan",
+    "text": "Jordans restock. ₹6,000, gone in ten minutes. Cop or drop?",
+    "accept": {
+      "label": "Cop",
+      "money": -6000,
+      "happiness": 6
+    },
+    "decline": {
+      "label": "Drop",
+      "money": 0,
+      "happiness": -3
+    },
+    "lesson": "'Limited stock' is a sales tactic, not a reason.",
+    "wear": "sneakers"
+  },
+  {
+    "id": "rohan-gig",
+    "character": "Rohan",
+    "text": "Startup friend needs a pitch deck by Monday. Pays ₹4,000.",
+    "accept": {
+      "label": "Take the gig",
+      "money": 4000,
+      "happiness": -4
+    },
+    "decline": {
+      "label": "Sleep instead",
+      "money": 0,
+      "happiness": 3
+    },
+    "lesson": "Side income beats cutting chai. Grow the top line."
+  },
+  {
+    "id": "mom-medicine",
+    "character": "Mom",
+    "text": "Beta, Papa's BP tablets finished. Can you UPI ₹3,000?",
+    "accept": {
+      "label": "Send now",
+      "money": -3000,
+      "happiness": 5
+    },
+    "decline": {
+      "label": "Not this month",
+      "money": 0,
+      "happiness": -15
+    },
+    "lesson": "Family will need you. An emergency fund means saying yes without panic."
+  },
+  {
+    "id": "mom-diwali",
+    "character": "Mom",
+    "text": "Diwali gifts? Masi's already asking what you're getting. ₹5,000.",
+    "accept": {
+      "label": "Buy gifts",
+      "money": -5000,
+      "happiness": 10
+    },
+    "decline": {
+      "label": "Just come home",
+      "money": 0,
+      "happiness": -6
+    },
+    "lesson": "Festivals come every year. Budget for them in advance."
+  },
+  {
+    "id": "mom-fd",
+    "character": "Mom",
+    "text": "Sharma uncle's son opened an FD. You also? ₹5,000 today.",
+    "accept": {
+      "label": "Fine, open it",
+      "money": -5000,
+      "happiness": 2
+    },
+    "decline": {
+      "label": "Later, Ma",
+      "money": 0,
+      "happiness": 0
+    },
+    "lesson": "Starting early beats starting big. Compounding needs years, not lakhs."
+  },
+  {
+    "id": "venkatesh-deposit",
+    "character": "Venkatesh uncle",
+    "text": "Painting the PG. ₹4,000 extra from everyone. Non-negotiable.",
+    "accept": {
+      "label": "Pay",
+      "money": -4000,
+      "happiness": 0
+    },
+    "decline": {
+      "label": "Argue",
+      "money": -2000,
+      "happiness": -8
+    },
+    "lesson": "Read the rent agreement before you sign. 'Extras' hide there."
+  },
+  {
+    "id": "venkatesh-ac",
+    "character": "Venkatesh uncle",
+    "text": "AC room free next month. ₹1,500 more rent. It's 38° outside.",
+    "accept": {
+      "label": "Take AC",
+      "money": -1500,
+      "happiness": 8
+    },
+    "decline": {
+      "label": "Fan's fine",
+      "money": 0,
+      "happiness": -4
+    },
+    "lesson": "Small monthly upgrades add up to a big yearly bill."
+  },
+  {
+    "id": "venkatesh-repair",
+    "character": "Venkatesh uncle",
+    "text": "Geyser's dead. Your share is ₹2,000. Or cold showers. Your call.",
+    "accept": {
+      "label": "Pay",
+      "money": -2000,
+      "happiness": 2
+    },
+    "decline": {
+      "label": "Cold showers",
+      "money": 0,
+      "happiness": -10
+    },
+    "lesson": "Surprise repairs are why the emergency fund exists."
+  },
+  {
+    "id": "priya-lunch",
+    "character": "Priya from HR",
+    "text": "Team lunch Friday, ₹1,200 each. Manager's coming. Just saying.",
+    "accept": {
+      "label": "Join",
+      "money": -1200,
+      "happiness": 8
+    },
+    "decline": {
+      "label": "Eat at desk",
+      "money": 0,
+      "happiness": -6
+    },
+    "lesson": "Some spends are networking. Pick the ones that matter."
+  },
+  {
+    "id": "priya-course",
+    "character": "Priya from HR",
+    "text": "Cloud cert, company pays half. Your ₹7,000. Appraisals are in March.",
+    "accept": {
+      "label": "Enrol",
+      "money": -7000,
+      "happiness": 4
+    },
+    "decline": {
+      "label": "Not yet",
+      "money": 0,
+      "happiness": -2
+    },
+    "lesson": "Spending on skills can pay you back for years."
+  }
+]

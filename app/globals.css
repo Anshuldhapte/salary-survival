@@ -1,0 +1,107 @@
+@import "tailwindcss";
+/* Tell Tailwind where our class names live (its auto-detection misses them here). */
+@source "../app";
+@source "../components";
+
+/* One dark look for the whole game, like the money apps players already use:
+   near-black surfaces, off-white text and a single lime accent for actions. */
+:root {
+  --background: #0a0a0b;
+  --foreground: #f5f5f4;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display);
+}
+
+/* Every headline uses the display font; `font-display` adds it to big numbers too. */
+h1,
+h2 {
+  font-family: var(--font-display), var(--font-geist-sans), sans-serif;
+  letter-spacing: -0.02em;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  /* Stop the page from bouncing while a card is dragged. */
+  overscroll-behavior: none;
+}
+
+/* Bigger, thumb-friendly slider handles. */
+input[type="range"] {
+  height: 44px;
+  accent-color: #bef264;
+}
+
+/* Keyboard focus is always visible, and different from hover (game-ui-ux). */
+:focus-visible {
+  outline: 3px solid #bef264;
+  outline-offset: 3px;
+}
+
+/* ---------- Game feel (game-feel skill) ---------- */
+
+/* Each screen slides up a little as it appears. */
+.screen-enter {
+  animation: screen-enter 0.25s ease-out;
+}
+@keyframes screen-enter {
+  /* Uses `translate`, not `transform`, so it never fights the screen shake. */
+  from { opacity: 0; translate: 0 12px; }
+}
+
+/* A new card pops in with a small overshoot (squash, then settle). */
+.card-in {
+  animation: card-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes card-in {
+  from { opacity: 0; scale: 0.85; }
+}
+
+/* The payday SMS slides in from the left like a notification. */
+.sms-in {
+  animation: sms-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes sms-in {
+  from { opacity: 0; transform: translateX(-40px); }
+}
+
+/* Payday coins: fly up and out, then fade. --x is set per coin. */
+.coin {
+  opacity: 0;
+  animation: coin 0.9s ease-out forwards;
+}
+@keyframes coin {
+  0% { opacity: 1; transform: translate(0, 0) scale(0.6); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), -160px) scale(1.1) rotate(200deg); }
+}
+
+/* Strike: ONE short red flash (well under the 3-flashes-a-second safety limit). */
+.flash-once {
+  animation: flash 0.35s ease-out forwards;
+}
+@keyframes flash {
+  0% { opacity: 0.45; }
+  100% { opacity: 0; }
+}
+/* Reduced motion: a slow, soft tint instead of a flash. */
+.tint-once {
+  animation: tint 1.2s ease-in-out forwards;
+}
+@keyframes tint {
+  0%, 100% { opacity: 0; }
+  40% { opacity: 0.15; }
+}
+
+/* If the phone asks for less motion, cut the decorative animations. */
+@media (prefers-reduced-motion: reduce) {
+  .screen-enter, .card-in, .sms-in { animation: none; }
+  .coin { display: none; }
+}

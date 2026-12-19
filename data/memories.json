@@ -1,0 +1,50 @@
+{
+  "rohan-goa": {
+    "accepted": "Still have sand in my bag from Goa. Worth it.",
+    "declined": "Goa pics are up. You're cropped out, obviously."
+  },
+  "rohan-dinner": {
+    "accepted": "That rooftop night was elite. Thanks for coming.",
+    "declined": "You skipped my birthday. Noted. Forgiven. Mostly."
+  },
+  "rohan-sneakers": {
+    "accepted": "The Jordans look clean on you, not gonna lie.",
+    "declined": "Resale price doubled. You dodged it, I guess."
+  },
+  "rohan-gig": {
+    "accepted": "Founder loved your deck. He wants you again.",
+    "declined": "Founder found someone on Fiverr. His loss."
+  },
+  "mom-medicine": {
+    "accepted": "Papa's BP is fine now. Thank you, beta.",
+    "declined": "Papa managed the tablets. Don't worry, beta."
+  },
+  "mom-diwali": {
+    "accepted": "Masi is showing your gift to the whole colony.",
+    "declined": "No gifts needed. Just come home, beta."
+  },
+  "mom-fd": {
+    "accepted": "Your FD is growing. Sharma uncle is jealous.",
+    "declined": "Sharma uncle asked about your FD again..."
+  },
+  "venkatesh-deposit": {
+    "accepted": "Fresh paint. You paid first. Good tenant.",
+    "declined": "Still waiting on that painting money, young man."
+  },
+  "venkatesh-ac": {
+    "accepted": "Enjoying the AC? Electricity bill comes monthly.",
+    "declined": "Fan still working? Good, good."
+  },
+  "venkatesh-repair": {
+    "accepted": "Geyser works. You paid fast. Good tenant.",
+    "declined": "Cold showers build character, they say."
+  },
+  "priya-lunch": {
+    "accepted": "Manager remembered your name after that lunch.",
+    "declined": "Missed you at lunch. Manager asked where you were."
+  },
+  "priya-course": {
+    "accepted": "Your cert came through. Good timing for appraisals.",
+    "declined": "Cert batch is full. Appraisals are still coming."
+  }
+}
