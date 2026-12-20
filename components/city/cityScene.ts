@@ -178,6 +178,7 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
   canvas.addEventListener("pointermove", onPointerMove);
   canvas.addEventListener("pointerup", onPointerUp);
   canvas.addEventListener("pointercancel", onPointerUp);
+  canvas.addEventListener("lostpointercapture", onPointerUp); // the phone took the touch away
 
   // ---- Input: joystick (from React) + keyboard (WASD or arrows) ----
   const stick = { x: 0, z: 0 };
@@ -416,6 +417,7 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerUp);
       canvas.removeEventListener("pointercancel", onPointerUp);
+      canvas.removeEventListener("lostpointercapture", onPointerUp);
       disposeTree(scene);
       envMap.dispose();
       seeThrough.dispose();

@@ -257,7 +257,13 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
 
   return (
     <div className="relative flex flex-1 overflow-hidden">
-      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-label="A small city you can walk around" />
+      <canvas
+        ref={canvasRef}
+        // touch-none: a finger drag on the city turns the camera, instead of the phone scrolling or zooming the page
+        className="absolute inset-0 h-full w-full touch-none select-none"
+        style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none" }}
+        onContextMenu={(e) => e.preventDefault()}
+        aria-label="A small city you can walk around" />
 
       {/* Top: money and who to meet */}
       <div className="pointer-events-none absolute inset-x-0 top-0 p-4">
