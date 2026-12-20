@@ -19,6 +19,7 @@ import type { Card, GameState } from "../lib/engine/types";
 
 const BATCHES = 3; // replies per test player: 5 players x 3 x 2 cards = 30 cards
 const ATTEMPTS = 2; // the live routes also retry once
+const PAUSE_MS = 7_000; // between calls: free tiers allow only a few calls a minute
 const CARDS = cardsData as Card[];
 
 /** Six past decisions on real cards, the first `yes` of them accepted. */
@@ -80,6 +81,7 @@ async function main() {
   async function ask<T>(call: () => Promise<unknown>, check: (reply: unknown) => T | null): Promise<T | null> {
     asked++;
     for (let i = 1; i <= ATTEMPTS; i++) {
+      await new Promise((r) => setTimeout(r, PAUSE_MS));
       const ok = check(await call());
       if (ok) {
         if (i === 1) firstTry++;
