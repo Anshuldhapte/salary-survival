@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Salary Survival: AI logic</title>
+<style>
+@page { size: A4; margin: 14mm 16mm; }
+body { font: 10pt/1.42 "Segoe UI", Arial, sans-serif; color: #1a1a1a; margin: 0; }
+h1 { font-size: 17pt; margin: 0 0 2px; }
+.sub { color: #555; margin: 0 0 10px; }
+h2 { font-size: 11.5pt; margin: 12px 0 4px; color: #1f5f3a; border-bottom: 1px solid #cfe3d4; padding-bottom: 2px; }
+p { margin: 0 0 6px; }
+ul { margin: 0 0 6px; padding-left: 18px; }
+li { margin: 0 0 3px; }
+table { border-collapse: collapse; width: 100%; margin: 4px 0 8px; font-size: 9.2pt; }
+th, td { border: 1px solid #d6d6d6; padding: 3px 6px; text-align: left; vertical-align: top; }
+th { background: #eef5f0; }
+b { color: #111; }
+.why { color: #444; }
+</style></head><body>
+
+<h1>Salary Survival: the AI logic, and why</h1>
+<p class="sub">Anshul Dhapte &amp; Akassh · Live game: salary-survival-azure.vercel.app · Code: github.com/Anshuldhapte/salary-survival</p>
+
+<h2>1. The one rule everything follows</h2>
+<p><b>Code decides everything that counts; the AI only writes words.</b> Money, interest, mood, score, strikes, wins and endings are plain TypeScript. The AI writes two kinds of text: next month's <b>event cards</b> (the Event Director) and a one-line <b>month-end coach</b> message.</p>
+<p class="why">Why: a game about money must be fair and repeatable. A language model can invent numbers, drift in tone or be talked into anything. If it could change your balance, one bad reply could make the game wrong or unwinnable. Keeping numbers in code also means a bot simulation can test the game without any AI: overspending loses Level 1 in 200 of 200 runs, and saving, balanced and say-yes players all win.</p>
+
+<h2>2. Agent 1: the Event Director (aims next month at your weak spot)</h2>
+<p><b>Step 1, code picks the target.</b> After each month, code reads your state and choices and picks one weak spot, in this order:</p>
+<table>
+<tr><th>Weak spot</th><th>Rule (code)</th><th>Cost range code allows</th></tr>
+<tr><td>Debt</td><td>you owe anything (interest is running)</td><td>₹3,000–10,000</td></tr>
+<tr><td>Yes to everything</td><td>said yes to 70%+ of at least 3 asks</td><td>₹2,500–9,000</td></tr>
+<tr><td>Thin buffer</td><td>emergency fund under 1 month of essentials</td><td>₹2,000–6,000</td></tr>
+<tr><td>Isolation</td><td>mood under 45, or said no to 75%+</td><td>₹500–2,500</td></tr>
+<tr><td>Lifestyle creep</td><td>none of the above: you're doing fine, so it tempts you</td><td>₹3,000–12,000</td></tr>
+</table>
+<p class="why">Why code and not the AI picks this: the choice must be explainable and testable ("you got debt cards because you owe ₹6,000"). An AI judgement would be vague and could change on every run. The order puts the costliest habit (debt with interest) first.</p>
+<p><b>Step 2, retrieval (RAG).</b> The server pulls up to 3 tips from a small library of 10 checked entries (<i>data/library.json</i>, sourced from RBI, SEBI investor education, NCFE and cybercrime.gov.in), matched by tag to the weak spot. <span class="why">Why: the AI must teach true things. Giving it vetted tips to build on is safer than trusting its memory, and lets us cite a source. A tag lookup is enough for 10 entries; a vector database would add cost and nothing else.</span></p>
+<p><b>Step 3, the prompt.</b> It contains the rules, the weak spot and the reason, the cost range, the cast (Rohan, Mom, Venkatesh uncle, Priya from HR), what you chose last month (so cards can call back to it) and the tips. The model must reply with JSON that matches a schema.</p>
+<p><b>Step 4, code checks every reply.</b> A card is rejected if it has the wrong number of cards, an unknown character, more than 15 words, numbers written in the text, a link, or any talk of OTPs, PINs or passwords. Labels are capped at 18 characters and lessons at 20 words. The cost and mood effects the AI suggests are <b>clamped</b> to code's ranges and rounded to ₹100; the ₹ amount is then put into the text by code. <span class="why">Why: the model never controls the real number, so a reply asking for ₹50,000 becomes the range's maximum. Scams are taught only by a hand-built event at the bus stop, so the AI can never write something that looks like a real fraud message.</span></p>
+<p><b>Step 5, fail safe.</b> A bad reply is retried once. If it fails again, or takes more than 15 s, the month uses hand-written cards. <span class="why">Why: the player should never wait or see an error. Cards are fetched during the month-end screen, so they're ready before the next month starts.</span></p>
+<p><b>Month 1 is always hand-written</b>, because there are no habits to learn from yet.</p>
+
+<h2>3. Agent 2: the month-end coach</h2>
+<p>Code first writes a rule-based line and works out the single most important point (for example "pay down debt first"). The AI only rewords it to mention what you actually did, in at most 25 words, citing the source of its tip (for example RBI). If it is slow (over 8 s) or invalid, the rule-based line simply stays. It may always mention India's cyber-fraud helpline, 1930. <span class="why">Why: the advice itself comes from code and the library, so it can't be wrong. The AI's job is to make it personal ("Saying yes to Rohan's Goa trip left you with ₹6,000 in debt…"), which makes the lesson stick.</span></p>
+
+<h2>4. Model and provider choices</h2>
+<ul>
+<li><b>One provider file</b> (<i>lib/ai/provider.ts</i>): every AI call goes through it, so changing the model is a one-file change. It uses <b>Claude</b> when an Anthropic key is set, otherwise <b>Google Gemini (gemini-3.5-flash-lite)</b> on the free tier. <span class="why">Why: we had no budget. The free tier costs nothing, the short card task doesn't need a large model, and both models are forced to follow the same JSON schema.</span></li>
+<li><b>Keys stay on the server.</b> AI calls happen only in Vercel server routes, with keys in environment variables. Nothing secret reaches the phone.</li>
+<li><b>Free-tier limits.</b> Gemini's free tier allows only a few calls a minute, so a busy moment falls back to hand-written cards. The game never breaks; it just becomes less personal for that month.</li>
+</ul>
+
+<h2>5. Human review gate</h2>
+<p>Before a prompt change goes live, <i>scripts/sample-ai.ts</i> runs it on 5 test players, one per weak spot. It checks that each lands on the right weak spot, then writes a sheet of about 30 sample cards and 5 coach lines. We mark every line y/n with a reason and approve or reject the prompt version (identified by a hash). First Gemini run: 17 of 20 replies passed code's checks on the first try, and none had to fall back. We flagged lines that didn't make sense, such as a "kicks" card offering a desk chair, and lessons that didn't match the card. <span class="why">Why: code checks catch broken replies; only people can catch replies that are preachy, confusing or slightly wrong.</span></p>
+
+<h2>6. Other decisions</h2>
+<ul>
+<li><b>Fictional brands only</b> (Bharosa Bank, Swiggo, FlexiPay Later, ShopKart), and fake OTPs and account numbers. No real data, and nothing a player could mistake for a real bank message.</li>
+<li><b>Tone:</b> witty, never preachy, 15 words a card. Players swipe in 10 seconds on a phone, so short text is what gets read.</li>
+<li><b>Seeded randomness and versioned saves</b>, so any run can be replayed and tested. <b>Privacy:</b> anonymous event logs only (PostHog), and nothing personal is sent to the AI.</li>
+<li><b>Mobile first:</b> one thumb, 44 px tap targets, swipe or buttons, tap-to-walk or joystick in the 3D city.</li>
+<li><b>Planned, not built yet:</b> a typed "Talk it out" card judged by the AI (scores 0–3, still clamped by code) and a "Future You" ending message.</li>
+</ul>
+</body></html>
