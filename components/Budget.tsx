@@ -72,7 +72,11 @@ export default function Budget({ month, salary, startJars, minimumDue, onDone }:
                 aria-label={name}
               />
               <p className={`text-sm ${danger ? "font-semibold text-red-400" : "text-neutral-400"}`}>
-                {danger ? `At least ${rupees(floor)} needed` : hint}
+                {danger
+                  ? `At least ${rupees(floor)} needed`
+                  : key === "emi" && minimumDue === 0
+                    ? "No debt right now: anything here goes straight back to cash."
+                    : hint}
               </p>
             </div>
           );

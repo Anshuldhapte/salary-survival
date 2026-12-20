@@ -2,7 +2,6 @@
 // Level end: either Level complete (with 0–3 stars) or Game over, plus Restart.
 
 import { starsFor } from "@/lib/engine/score";
-import { goalMet } from "@/lib/engine/story";
 import { SETTINGS } from "@/lib/engine/settings";
 import type { GameState } from "@/lib/engine/types";
 import { rupees } from "@/lib/format";
@@ -12,11 +11,14 @@ import { track } from "@/lib/analytics";
 // Our playtest form (public link, not a secret); an env var can point it elsewhere.
 const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || "https://docs.google.com/forms/d/e/1FAIpQLSdgazit2DKZgddMdOXunhPGt3qQqR4goHMZ3NHeFqcmZaLFpw/viewform";
 
-type Props = { state: GameState; score: number; bestScore: number | null; isNewBest: boolean; onRestart: () => void };
+// tripCost: what Mom's Diwali trip cost after the last month (0 if she didn't come).
+type Props = { state: GameState; score: number; tripCost: number; bestScore: number | null; isNewBest: boolean; onRestart: () => void };
 
-export default function LevelEnd({ state, score, bestScore, isNewBest, onRestart }: Props) {
+export default function LevelEnd({ state, score, tripCost, bestScore, isNewBest, onRestart }: Props) {
   const won = state.status === "level-complete";
   const stars = starsFor(score);
+  const momCame = state.history.some((h) => h.cardId === SETTINGS.story.tripId);
+  const nextStar = SETTINGS.starScores.find((s) => s > score); // the next star's score, if any
 
   return (
     <div className="flex flex-1 flex-col justify-between p-6 text-center">
@@ -33,15 +35,22 @@ export default function LevelEnd({ state, score, bestScore, isNewBest, onRestart
 
         {/* The year's goal decides the story ending (separate from the score). */}
         <p className="mt-4 rounded-2xl bg-amber-300/10 p-3 font-semibold text-amber-200">
-          {goalMet(state)
-            ? "Mom came to the city for Diwali. She hasn't stopped telling the colony."
+          {momCame
+            ? `Mom came to the city for Diwali (her trip cost ${rupees(tripCost)}). She hasn't stopped telling the colony.`
             : "Mom: \"Next Diwali, beta. Save a little more and I'll come.\""}
         </p>
 
         {won && (
-          <p role="img" className="mt-6 text-5xl text-lime-300" aria-label={`${stars} of 3 stars`}>
-            {[1, 2, 3].map((n) => (n <= stars ? "★" : "☆")).join(" ")}
-          </p>
+          <>
+            <p role="img" className="mt-6 text-5xl text-lime-300" aria-label={`${stars} of 3 stars`}>
+              {[1, 2, 3].map((n) => (n <= stars ? "★" : "☆")).join(" ")}
+            </p>
+            {/* Say how stars work, so the next run has a target. */}
+            <p className="mt-2 text-sm text-neutral-400">
+              Stars at {SETTINGS.starScores.join(", ")} points.
+              {nextStar !== undefined ? ` ${nextStar - score} more for the next one: grow the emergency fund and keep the SIP going.` : " All three. Nicely done."}
+            </p>
+          </>
         )}
 
         <div className="mt-6 rounded-3xl bg-neutral-900 p-5 text-white ring-1 ring-white/10">

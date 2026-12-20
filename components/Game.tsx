@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import cardsData from "@/data/cards-level1.json";
 import { SETTINGS } from "@/lib/engine/settings";
-import { applyBudget, applyCard, applyScam, endMonth, minimumDue, newGame } from "@/lib/engine/month";
+import { applyBudget, applyCard, applyScam, applyShop, endMonth, minimumDue, newGame } from "@/lib/engine/month";
 import { cardsForMonth, deckForSeed } from "@/lib/engine/deck";
 import { aiCardsForMonth } from "@/lib/engine/director";
 import { fetchDirectorCards } from "@/lib/directorClient";
@@ -146,6 +146,13 @@ export default function Game() {
     setDoneIds([...doneIds, SETTINGS.story.scamId]);
   };
 
+  // The ShopKart sale: one impulse buy a month (the engine decides the cost).
+  const shop = () => {
+    feedback("yes");
+    setGame(applyShop(game));
+    setDoneIds([...doneIds, SETTINGS.story.shopId]);
+  };
+
   // Delivery rush: the ride counts drops and coins; the engine decides the pay.
   const [backFromGig, setBackFromGig] = useState(false);
   const finishGig = (deliveries: number, coins: number) => {
@@ -177,11 +184,13 @@ export default function Game() {
   };
 
   // From Month end: either the next payday, or the level result (saving the score).
+  const finalScore = report?.scoreAfter ?? moneyHealthScore(game);
   const afterMonthEnd = () => {
     shownReport.current = null; // leaving month end: a late coach line is no longer wanted
     if (game.status === "playing") return toPayday(game);
-    setResult(recordScore(moneyHealthScore(game))); // also clears the saved run
-    track("level_ended", { won: game.status === "level-complete", score: moneyHealthScore(game), month: game.month });
+    // The level is judged on the score before Mom's Diwali trip (see endMonth).
+    setResult(recordScore(finalScore)); // also clears the saved run
+    track("level_ended", { won: game.status === "level-complete", score: finalScore, month: game.month });
     setScreen("level-end");
     feedback(game.status === "level-complete" ? "win" : "lose");
   };
@@ -223,6 +232,7 @@ export default function Game() {
             reduceMotion={reduceMotion}
             onDecide={decideCard}
             onScam={decideScam}
+            onShop={shop}
             onGoHome={goHome}
             gigRunsLeft={gigRunsLeft(game)}
             onGig={() => setScreen("gig")}
@@ -248,7 +258,8 @@ export default function Game() {
         return (
           <LevelEnd
             state={game}
-            score={moneyHealthScore(game)}
+            score={finalScore}
+            tripCost={report?.tripCost ?? 0}
             bestScore={result.previousBest}
             isNewBest={result.isNewBest}
             onRestart={() => setScreen("welcome")}

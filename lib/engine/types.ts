@@ -35,6 +35,8 @@ export type MonthReport = {
   month: number;
   choices: { cardId: string; accepted: boolean; timedOut: boolean }[];
   borrowed: number; // money you had to borrow this month
+  overspent: number; // spent past the Wants jar, out of cash or savings
+  tripCost: number; // Mom's Diwali trip, paid in the last month if the goal was met (else 0)
   interest: number; // interest added to debt at month end
   strikes: StrikeReason[];
   scoreBefore: number;
@@ -58,6 +60,7 @@ export type GameState = {
   monthStrikes: StrikeReason[]; // strikes given this month
   monthChoices: MonthReport["choices"];
   monthBorrowed: number;
+  monthOverspent: number; // spent this month beyond the Wants jar (from cash or savings)
   gigRuns: number; // Delivery rush rides done this month
   gigEarned: number; // total earned from rides this run
   /** Every decision from earlier months, so characters can remember what you did. */

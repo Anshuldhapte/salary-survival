@@ -5,6 +5,7 @@
 import { SETTINGS } from "./settings";
 import { coachLine } from "./coach";
 import { moneyHealthScore } from "./score";
+import { goalMet } from "./story";
 import type { Card, GameState, Jars, MonthReport, StrikeReason } from "./types";
 
 /** A fresh run at month 1 of Level 1. The seed decides the deck order. */
@@ -24,6 +25,7 @@ export function newGame(seed: number): GameState {
     monthStrikes: [],
     monthChoices: [],
     monthBorrowed: 0,
+    monthOverspent: 0,
     gigRuns: 0,
     gigEarned: 0,
     aiCards: [],
@@ -56,7 +58,7 @@ export function budgetProblem(jars: Jars): string | null {
  * Any unallocated salary goes to cash in hand.
  */
 export function applyBudget(state: GameState, jars: Jars): GameState {
-  const s = { ...state, jars: { ...jars }, monthStrikes: [] as StrikeReason[], monthChoices: [], monthBorrowed: 0, gigRuns: 0 };
+  const s = { ...state, jars: { ...jars }, monthStrikes: [] as StrikeReason[], monthChoices: [], monthBorrowed: 0, monthOverspent: 0, gigRuns: 0 };
   const unallocated = SETTINGS.level1.salary - jarTotal(jars);
 
   // Missed EMI: you owed money and set aside less than the minimum due.
@@ -85,8 +87,24 @@ export function applyCard(state: GameState, card: Card, accepted: boolean, timed
   const effect = accepted ? card.accept : card.decline;
   let s = { ...state, monthChoices: [...state.monthChoices, { cardId: card.id, accepted, timedOut }] };
   s.happiness = clampHappiness(s.happiness + effect.happiness);
-  s = effect.money >= 0 ? { ...s, cash: s.cash + effect.money } : spend(s, -effect.money);
+  s = effect.money >= 0 ? { ...s, cash: s.cash + effect.money } : spendFun(s, -effect.money);
   return s;
+}
+
+/**
+ * Spending on fun: comes out of the Wants jar first. Anything past it is "overspent"
+ * (it came out of cash or savings), so the coach can call it out instead of praising the month.
+ */
+function spendFun(state: GameState, amount: number): GameState {
+  const over = Math.max(0, amount - state.wantsLeft);
+  return { ...spend(state, amount), monthOverspent: state.monthOverspent + over };
+}
+
+/** The ShopKart sale: one impulse buy, a small mood lift, paid like any fun spend. */
+export function applyShop(state: GameState): GameState {
+  const st = SETTINGS.story;
+  const s = { ...state, monthChoices: [...state.monthChoices, { cardId: st.shopId, accepted: true, timedOut: false }] };
+  return { ...spendFun(s, st.shopCost), happiness: clampHappiness(s.happiness + st.shopHappiness) };
 }
 
 /**
@@ -149,15 +167,27 @@ export function endMonth(before: GameState, state: GameState): { state: GameStat
   if (s.strikes >= SETTINGS.maxStrikes) s.status = "game-over";
   else if (s.month >= SETTINGS.level1.months)
     s.status = moneyHealthScore(s) >= SETTINGS.passScore ? "level-complete" : "game-over";
+  const scoreAfter = moneyHealthScore(s); // the level's result is judged here, before Diwali
+
+  // After the last month comes Diwali: if you saved enough, Mom visits and you pay for
+  // her trip. It happens after the level is judged, so saving for it never costs you the win.
+  let tripCost = 0;
+  if (s.month >= SETTINGS.level1.months && s.strikes < SETTINGS.maxStrikes && goalMet(s)) {
+    tripCost = SETTINGS.story.tripCost;
+    Object.assign(s, spend(s, tripCost));
+    s.history = [...s.history, { cardId: SETTINGS.story.tripId, accepted: true, month: s.month }];
+  }
 
   const report: MonthReport = {
     month: s.month,
     choices: s.monthChoices,
     borrowed: s.monthBorrowed,
+    overspent: s.monthOverspent,
+    tripCost,
     interest,
     strikes: s.monthStrikes,
     scoreBefore,
-    scoreAfter: moneyHealthScore(s),
+    scoreAfter,
     coachLine: "",
   };
   report.coachLine = coachLine(s, report);

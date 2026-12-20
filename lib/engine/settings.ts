@@ -102,6 +102,13 @@ export const SETTINGS = {
     scamMonth: 2, // the month a stranger at the bus stop asks for your OTP
     scamLoss: 8_000, // what the fraudster takes if you read out the OTP
     scamId: "scam-kyc", // how the scam is recorded in the month's choices
+    // Mom's Diwali trip is paid at the end of the level if you saved for it (tickets, her stay).
+    tripCost: 12_000,
+    tripId: "mom-diwali-trip", // recorded in the run's history when the trip happens
+    // The ShopKart sale: one impulse buy a month, if you want it.
+    shopCost: 3_000,
+    shopHappiness: 4,
+    shopId: "shop-sale",
   },
 
   // ---- Side hustle: the Delivery rush mini-game (lib/engine/gig.ts) ----

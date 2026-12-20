@@ -41,6 +41,7 @@ const factsFor = (s: GameState, choices: PastChoice[]): CoachFacts => ({
   month: 3,
   choices: choices.slice(4).map((p) => ({ who: p.character, text: p.text, answer: p.accepted ? "yes" : "no" })),
   borrowed: 0,
+  overspent: 0,
   interest: Math.round(s.debt * SETTINGS.debtInterestRate),
   strikes: [],
   scoreBefore: 600,

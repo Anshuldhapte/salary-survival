@@ -51,6 +51,7 @@ type Props = {
   reduceMotion: boolean;
   onDecide: (card: Card, accepted: boolean, timedOut: boolean) => void;
   onScam: (saidOtp: boolean) => void;
+  onShop: () => void; // bought something at the ShopKart sale
   onGoHome: () => void; // ends the month
   gigRunsLeft: number; // Delivery rush rides left this month
   onGig: () => void; // opens a Delivery rush ride
@@ -83,7 +84,7 @@ const VIEW_NAMES: Record<View, string> = { third: "3rd person", first: "1st pers
 // Places that open a panel but aren't this month's cards.
 type Info = "atm" | "mall" | "chai" | "scam";
 
-export default function City({ state, cards, allCards, doneIds, seconds, reduceMotion, onDecide, onScam, onGoHome, gigRunsLeft, onGig, spawn }: Props) {
+export default function City({ state, cards, allCards, doneIds, seconds, reduceMotion, onDecide, onScam, onShop, onGoHome, gigRunsLeft, onGig, spawn }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<CityScene | null>(null);
   const [failed, setFailed] = useState(false); // true if 3D isn't available
@@ -93,6 +94,18 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
   const [info, setInfo] = useState<Info | null>(null); // the ATM or mall panel, if open
   const busy = openId !== null || info !== null; // something is on screen: stop walking
   const [view, setView] = useState<View>(lastView);
+  const [gigOffer, setGigOffer] = useState(false); // "Do a ride?" banner near the Swiggo hub
+  // The offer fades by itself after a few seconds, so walking past never blocks you.
+  useEffect(() => {
+    if (!gigOffer) return;
+    const t = setTimeout(() => setGigOffer(false), 6000);
+    return () => clearTimeout(t);
+  }, [gigOffer]);
+  /** Tap a goal in the list: walk there by yourself (play-testers spent too long walking). */
+  const walkTo = (id: string) => {
+    sfx.tap();
+    sceneRef.current?.walkToTarget(id);
+  };
 
   const remaining = cards.filter((c) => !doneIds.includes(c.id));
   // One month has the bus-stop scam: you must pass the stranger before going home.
@@ -110,7 +123,8 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
   useEffect(() => {
     reachRef.current = (id: string) => {
       if (id === HOME_TARGET) return onGoHome();
-      if (id === GIG_TARGET) return onGig();
+      // The hub only offers a ride; it never pulls you in, so walking past it is safe.
+      if (id === GIG_TARGET) return setGigOffer(true);
       sfx.tap();
       if (id === "atm" || id === "mall" || id === "chai" || id === "scam") setInfo(id);
       else setOpenId(id);
@@ -276,25 +290,43 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
               const done = doneIds.includes(c.id);
               return (
                 <li key={c.id} className={done ? "text-neutral-500 line-through" : "font-semibold"}>
-                  {done ? "✓" : "○"} {c.character} {where}
+                  {done || !placeId ? (
+                    <span className="block py-1">
+                      {done ? "✓" : "○"} {c.character} {where}
+                    </span>
+                  ) : (
+                    <GoalButton onClick={() => walkTo(c.id)}>
+                      ○ {c.character} {where}
+                    </GoalButton>
+                  )}
                 </li>
               );
             })}
             {scamMonth && (
               <li className={scamDone ? "text-neutral-500 line-through" : "font-semibold"}>
-                {scamDone ? "✓" : "○"} Someone is waving at the bus stop
+                {scamDone ? (
+                  <span className="block py-1">✓ Someone is waving at the bus stop</span>
+                ) : (
+                  <GoalButton onClick={() => walkTo("scam")}>○ Someone is waving at the bus stop</GoalButton>
+                )}
               </li>
             )}
             {gigRunsLeft > 0 && (
               <li className="text-orange-300">
-                + Side hustle: Swiggo hub, {gigRunsLeft} {gigRunsLeft === 1 ? "ride" : "rides"} left
+                <GoalButton onClick={() => walkTo(GIG_TARGET)}>
+                  + Side hustle: Swiggo hub, {gigRunsLeft} {gigRunsLeft === 1 ? "ride" : "rides"} left
+                </GoalButton>
               </li>
             )}
-            {allDone && <li className="font-bold text-lime-300">→ Walk home to end the month</li>}
+            {allDone && (
+              <li className="font-bold text-lime-300">
+                <GoalButton onClick={() => walkTo(HOME_TARGET)}>→ Walk home to end the month</GoalButton>
+              </li>
+            )}
           </ul>
         </div>
         <div className="mt-2 flex items-center justify-between">
-          <span className="rounded-full bg-black/40 px-3 py-1 text-xs text-white">Tap to walk · drag to look</span>
+          <span className="rounded-full bg-black/40 px-3 py-1 text-xs text-white">Tap a name to go there · drag to look</span>
           <button
             onClick={nextView}
             aria-label={`Camera: ${VIEW_NAMES[view]}. Tap to switch (V key).`}
@@ -323,7 +355,18 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
       )}
 
       {/* Bottom: the joystick */}
-      {(info === "atm" || info === "mall") && <InfoPanel kind={info} state={state} onClose={() => setInfo(null)} />}
+      {(info === "atm" || info === "mall") && (
+        <InfoPanel
+          kind={info}
+          state={state}
+          shopped={doneIds.includes(SETTINGS.story.shopId)}
+          onBuy={() => {
+            onShop();
+            setInfo(null);
+          }}
+          onClose={() => setInfo(null)}
+        />
+      )}
       {info === "chai" && (
         <ChaiPanel
           state={state}
@@ -334,6 +377,20 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
         />
       )}
       {info === "scam" && <ScamPanel onDecide={decideScam} />}
+
+      {gigOffer && gigRunsLeft > 0 && !busy && (
+        <div className="absolute inset-x-4 bottom-48 flex items-center gap-2 rounded-2xl bg-neutral-900/95 p-3 text-white shadow-xl">
+          <p className="flex-1 text-sm">
+            <b className="text-orange-300">Swiggo hub</b> · a {SETTINGS.gig.runSeconds}s delivery ride? Mood −{SETTINGS.gig.moodCost}.
+          </p>
+          <button onClick={() => { setGigOffer(false); onGig(); }} className="min-h-11 rounded-xl bg-orange-400 px-3 font-bold text-neutral-950">
+            Ride
+          </button>
+          <button onClick={() => setGigOffer(false)} className="min-h-11 rounded-xl px-3 font-bold ring-2 ring-neutral-700">
+            Not now
+          </button>
+        </div>
+      )}
 
       {!busy && (
         <div className="absolute inset-x-0 bottom-2">
@@ -355,6 +412,16 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
         </div>
       )}
     </div>
+  );
+}
+
+/** One goal in the list: tap it and you walk there on your own. */
+function GoalButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} className="pointer-events-auto flex min-h-11 w-full items-center justify-between gap-2 py-1 text-left">
+      <span>{children}</span>
+      <span aria-hidden className="text-xs font-bold text-lime-300">Go ›</span>
+    </button>
   );
 }
 

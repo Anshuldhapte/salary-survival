@@ -18,6 +18,7 @@ export type CoachFacts = {
   month: number;
   choices: { who: Card["character"]; text: string; answer: "yes" | "no" | "too slow" }[];
   borrowed: number;
+  overspent: number; // spent past the Wants jar this month
   interest: number;
   strikes: string[];
   scoreBefore: number;
@@ -39,6 +40,7 @@ export function coachFacts(state: GameState, report: MonthReport, cards: Card[])
       return [{ who: card.character, text: card.text, answer: ch.timedOut ? "too slow" : ch.accepted ? "yes" : "no" }];
     }),
     borrowed: Math.round(report.borrowed),
+    overspent: Math.round(report.overspent),
     interest: Math.round(report.interest),
     strikes: report.strikes,
     scoreBefore: report.scoreBefore,
@@ -71,7 +73,7 @@ export const coachSchema = (tipIds: string[]) => ({
 
 /** Every number the coach is allowed to say: the facts' own numbers and the helpline. */
 export function allowedNumbers(f: CoachFacts): Set<number> {
-  const ok = new Set<number>([C.helpline, f.month, f.borrowed, f.interest, f.scoreBefore, f.scoreAfter, f.happiness, f.debt, f.sipStreak]);
+  const ok = new Set<number>([C.helpline, f.month, f.borrowed, f.overspent, f.interest, f.scoreBefore, f.scoreAfter, f.happiness, f.debt, f.sipStreak]);
   ok.add(Math.abs(f.scoreAfter - f.scoreBefore));
   ok.add(SETTINGS.debtInterestRate * 100);
   for (const c of f.choices) for (const n of numbersIn(c.text)) ok.add(n);

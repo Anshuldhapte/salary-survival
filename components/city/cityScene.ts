@@ -12,6 +12,7 @@ import { PLACES, START, CHAI_STALL, SWIGGO_HUB } from "@/lib/city/world";
 import { makeScooter } from "../gig/track";
 import { buildDecor, buildPark } from "./blocks";
 import { groundDistance, moveWithCollisions } from "@/lib/city/move";
+import { findPath } from "@/lib/city/path";
 import { makePerson, type Person } from "./people";
 import { preloadHumans, type ModelName } from "./models";
 import { buildGround, buildPlace, buildSkyline, buildStops, buildStreet, disposeTree, makeTextSprite, windowGlow } from "./props";
@@ -35,6 +36,8 @@ export type CityScene = {
   setTargets: (targets: Target[]) => void;
   setPaused: (paused: boolean) => void; // stops walking while a dialog is open
   setView: (view: View) => void; // third person, first person or map
+  /** Walks to a target by itself (tapping a goal in the list). False if it isn't on the map. */
+  walkToTarget: (id: string) => boolean;
   /** progress 0 = morning … 1 = evening; rainy = grey sky and rain (low happiness). */
   setDay: (progress: number, rainy: boolean) => void;
   dispose: () => void;
@@ -159,8 +162,11 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
   let dragFrom: { id: number; x: number; y: number; sx: number; sy: number; at: number } | null = null;
   // Tap to walk: a quick tap (not a drag) on the city walks you to that spot.
   // Easier than the joystick for many players: tap the person you want to meet.
-  let walkTo: THREE.Vector3 | null = null;
-  let stuckFor = 0;
+  // The route being walked: points to pass through, found round lamp posts, benches and trees.
+  let route: { x: number; z: number }[] = [];
+  let stuckFor = 0; // seconds barely moving (usually a car is in the way)
+  let replans = 0; // how many times we looked for a new way after getting stuck
+  let walkGoal: { x: number; z: number } | null = null;
   const ray = new THREE.Raycaster();
   const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const tapMarker = new THREE.Mesh(
@@ -170,6 +176,17 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
   tapMarker.rotation.x = -Math.PI / 2;
   tapMarker.visible = false;
   scene.add(tapMarker);
+  // Build the walking grid in the background, so the first tap or goal doesn't pause the game.
+  setTimeout(() => findPath(player.position, player.position), 300);
+  /** Walk to (x, z) by a route round obstacles. Returns false if there is no way there. */
+  const goTo = (x: number, z: number, avoidCars = false) => {
+    route = findPath(player.position, { x, z }, avoidCars ? traffic.solids() : []);
+    stuckFor = 0;
+    replans = 0;
+    walkGoal = route.length ? route[route.length - 1] : null;
+    if (walkGoal) tapMarker.position.set(walkGoal.x, 0.03, walkGoal.z);
+    return route.length > 0;
+  };
   const onPointerDown = (e: PointerEvent) => {
     if (dragFrom) return; // one finger looks; the joystick has its own
     dragFrom = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, at: e.timeStamp };
@@ -194,10 +211,7 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
     ray.setFromCamera(new THREE.Vector2(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1), camera);
     const hit = ray.ray.intersectPlane(groundPlane, new THREE.Vector3());
     if (!hit || hit.distanceTo(player.position) > 45) return; // tapped the sky or far away
-    walkTo = hit;
-    stuckFor = 0;
-    tapMarker.position.set(hit.x, 0.03, hit.z);
-    tapMarker.visible = true;
+    goTo(hit.x, hit.z);
   };
   canvas.addEventListener("pointerdown", onPointerDown);
   canvas.addEventListener("pointermove", onPointerMove);
@@ -254,8 +268,10 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
       scene.add(group);
       // A target only fires after the player has been away from it once,
       // so a new target that appears under your feet doesn't trigger instantly.
+      // Except the way home: if you are already standing at your door when the last
+      // card is done, the month should end, not wait for you to step out and back in.
       const near = groundDistance(player.position.x, player.position.z, t.x, t.z) < SETTINGS.city.reachRadius;
-      live.set(t.id, { target: t, group, ring, person, armed: !near });
+      live.set(t.id, { target: t, group, ring, person, armed: !near || t.kind === "home" });
     }
   };
 
@@ -337,16 +353,29 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
       iz /= len;
     }
     // The stick or keys always win over a tap; touching them cancels the tap walk.
-    if (len > 0.05 && walkTo) walkTo = null;
+    if (len > 0.05 && route.length) route = [];
     let w = len > 0.05 ? rig.toWorld(ix, iz) : null;
-    if (!w && walkTo && !paused) {
-      const dx = walkTo.x - player.position.x;
-      const dz = walkTo.z - player.position.z;
+    // Reached the next point of the route: aim for the one after it.
+    while (route.length > 1 && Math.hypot(route[0].x - player.position.x, route[0].z - player.position.z) < 0.4) route.shift();
+    if (stuckFor > 0.8 && route.length && walkGoal) {
+      // Something that moves (a car, the cow) is in the way: look for another way round,
+      // a couple of times, and wait patiently in between instead of giving up.
+      if (replans < 5) {
+        const goal = walkGoal;
+        const tries = replans + 1;
+        goTo(goal.x, goal.z, true); // this time, walk round the cars in the way
+        replans = tries;
+      } else route = [];
+    }
+    if (!w && route.length && !paused) {
+      const next = route[0];
+      const dx = next.x - player.position.x;
+      const dz = next.z - player.position.z;
       const d = Math.hypot(dx, dz);
-      if (d < 0.4 || stuckFor > 0.6) walkTo = null; // arrived, or a wall or car is in the way
+      if (d < 0.4 && route.length === 1) route = []; // arrived
       else w = { x: dx / d, z: dz / d };
     }
-    tapMarker.visible = !!walkTo;
+    tapMarker.visible = route.length > 0;
     const moving = !paused && w !== null;
     if (!moving) {
       // Standing still: a car that rolls into you still nudges you aside, never through you.
@@ -440,6 +469,13 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
     },
     setTargets,
     setView: (v) => rig.setView(v),
+    walkToTarget: (id) => {
+      const l = live.get(id);
+      if (!l || paused) return false;
+      // A target that is already underfoot fires as soon as you step back onto it.
+      l.armed = true;
+      return goTo(l.target.x, l.target.z);
+    },
     setDay: (progress, rainy) => {
       want.day = Math.min(1, Math.max(0, progress));
       want.rain = rainy ? 1 : 0;
@@ -447,7 +483,7 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
     setPaused: (p) => {
       paused = p;
       keys.clear(); // a key or thumb held when a dialog opens must not keep walking afterwards
-      walkTo = null;
+      route = [];
       stick.x = stick.z = 0;
     },
     dispose: () => {

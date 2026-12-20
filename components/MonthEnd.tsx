@@ -7,6 +7,7 @@ import { SETTINGS } from "@/lib/engine/settings";
 import type { GameState, MonthReport } from "@/lib/engine/types";
 import { rupees } from "@/lib/format";
 import type { AiCoach } from "@/lib/coachClient";
+import { goalMet } from "@/lib/engine/story";
 
 // aiCoach: the AI's line, once it arrives (null until then, or if the AI is off).
 type Props = { state: GameState; report: MonthReport; aiCoach: AiCoach | null; reduceMotion: boolean; onNext: () => void };
@@ -53,9 +54,32 @@ export default function MonthEnd({ state, report, aiCoach, reduceMotion, onNext 
       {/* The three meters */}
       <div className="mt-4 space-y-3">
         <Meter label="Money" value={rupees(money)} detail={`Cash ${rupees(state.cash)} · Emergency ${rupees(state.emergencyFund)} · SIP ${rupees(state.investments)}`} />
-        <Meter label="Happiness" value={`${state.happiness}/100`} bar={state.happiness} danger={state.happiness < SETTINGS.lowHappiness} />
+        {/* Called Mood everywhere (the city showed "Mood"); the work-stress drop is named so
+            the number lower than the city's is explained. */}
+        <Meter
+          label="Mood"
+          value={`${state.happiness}/100`}
+          bar={state.happiness}
+          danger={state.happiness < SETTINGS.lowHappiness}
+          detail={`Work stress took ${SETTINGS.monthlyHappinessDrain} at month end. Fun money and plans with friends lift it.`}
+        />
         <Meter label="Debt" value={rupees(state.debt)} danger={state.debt > 0} detail={report.interest > 0 ? `+${rupees(report.interest)} interest this month` : undefined} />
       </div>
+
+      {/* The year's goal: say so the moment it's reached, and say what it pays for. */}
+      {report.tripCost > 0 ? (
+        <p className="mt-4 rounded-2xl bg-amber-300/10 p-3 font-semibold text-amber-200">
+          Diwali! Mom came to the city. Her trip cost {rupees(report.tripCost)}, paid from your savings.
+        </p>
+      ) : (
+        !finished &&
+        goalMet(state) && (
+          <p className="mt-4 rounded-2xl bg-amber-300/10 p-3 font-semibold text-amber-200">
+            ✓ Goal reached: you have {rupees(SETTINGS.story.goalAmount)} for Mom&apos;s Diwali trip. Keep it till month{" "}
+            {SETTINGS.level1.months}: her trip costs {rupees(SETTINGS.story.tripCost)}.
+          </p>
+        )
+      )}
 
       {/* Strikes */}
       <div role="img" className="mt-4 flex items-center justify-center gap-2" aria-label={`${state.strikes} of ${SETTINGS.maxStrikes} strikes`}>

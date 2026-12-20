@@ -11,7 +11,7 @@ import { useSyncExternalStore } from "react";
 import type { GameState } from "./engine/types";
 import { isCard } from "./engine/director";
 
-export const SAVE_VERSION = 5; // 2: run history. 3: side-hustle totals. 4: best ride. 5: AI Director cards
+export const SAVE_VERSION = 6; // 2: run history. 3: side-hustle totals. 4: best ride. 5: AI Director cards. 6: overspend count, Relaxed mode
 const KEY = "salary-survival:save";
 const OLD_BEST_KEY = "salary-survival:best-score:level1"; // before saves had versions
 
@@ -44,7 +44,7 @@ function validRun(r: unknown): GameState | null {
     : [];
   const gigEarned = isNum(g.gigEarned) ? g.gigEarned : 0;
   const aiCards = Array.isArray(g.aiCards) ? g.aiCards.filter(isCard) : []; // a broken card is dropped, not trusted
-  return { ...g, history, gigEarned, aiCards, gigRuns: 0, wantsLeft: 0, monthStrikes: [], monthChoices: [], monthBorrowed: 0 };
+  return { ...g, history, gigEarned, aiCards, gigRuns: 0, wantsLeft: 0, monthStrikes: [], monthChoices: [], monthBorrowed: 0, monthOverspent: 0 };
 }
 
 /** Upgrades an old save one version at a time. Key = the version being upgraded FROM. */
@@ -59,6 +59,8 @@ const MIGRATIONS: Record<number, (d: Record<string, unknown>) => Record<string, 
   3: (d) => ({ ...d, bestRide: null }),
   // Version 4 runs had no AI cards: the Director starts writing from the next month.
   4: (d) => ({ ...d, run: d.run && typeof d.run === "object" ? { ...(d.run as object), aiCards: [] } : null }),
+  // Version 5 runs had no overspend count or Relaxed mode: both start at zero / off.
+  5: (d) => ({ ...d, run: d.run && typeof d.run === "object" ? { ...(d.run as object), monthOverspent: 0 } : null }),
 };
 
 /** Turns saved text into SaveData, never throwing. */
