@@ -1,63 +1,129 @@
 // Things that move on their own: cars and autos on the roads, people on the pavements,
 // and one cow taking its time. Pure decoration: none of it touches the game's numbers.
 //
-// Traffic runs on every road and keeps LEFT, as in India.
-// A vehicle slows to a stop if you stand in front of it, queues behind the vehicle ahead,
-// and gives way at crossings: east–west roads have right of way, north–south traffic waits.
+// Traffic follows ONE fixed circuit, keeping LEFT as in India. Every vehicle starts
+// parked inside the depot at the town's west gate. They leave one at a time, drive a
+// loop of the town (ring road, the south road, the main road), then drive back into the
+// depot, wait a moment, and go round again. Nothing ever appears out of thin air.
+// A vehicle stops for you if you stand in front of it, and for any vehicle ahead of it.
 
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { RING } from "@/lib/city/world";
-import { ROADS } from "@/lib/city/layout";
+import { CITY_HALF, RING } from "@/lib/city/world";
 import type { Rect } from "@/lib/city/move";
 import { makePerson, type Person } from "./people";
 import { makeProp, type ModelName, type PropName } from "./models";
 import { PAVEMENT, ROAD_HALF } from "./props";
 
-/** One lane: along x or z, at a fixed cross position (offset), driven from..to in direction dir. */
-type Lane = { axis: "x" | "z"; dir: 1 | -1; offset: number; speed: number; from: number; to: number; junctions: { x: number; z: number }[] };
+type P = { x: number; z: number };
 
-/** Where two roads cross (both roads reach the crossing point). */
-const JUNCTIONS = ROADS.filter((r) => r.axis === "x").flatMap((h) =>
-  ROADS.filter((v) => v.axis === "z" && h.at >= v.from && h.at <= v.to && v.at >= h.from && v.at <= h.to).map((v) => ({ x: v.at, z: h.at })),
-);
-const BOX = 3.2; // half-size of a crossing box (the road is 2.5 m each side of its centre)
+const LANE = 1.2; // a lane's centre is this far left of the road's centre line
+const CORNER = 3.5; // corners are rounded over this many metres, so turns look smooth
 const CAR_HALF = 1.9;
-// Facing +x, your left hand points to -z; facing +z, it points to +x. Keep left = drive there.
-// Every road gets two lanes, one each way.
-const LANES: Lane[] = ROADS.flatMap((r, i) => {
-  const junctions = JUNCTIONS.filter((j) => (r.axis === "x" ? j.z === r.at : j.x === r.at));
-  return [
-    { axis: r.axis, dir: 1 as const, offset: r.at + (r.axis === "x" ? -1.2 : 1.2), speed: 6 - (i % 2), from: r.from, to: r.to, junctions },
-    { axis: r.axis, dir: -1 as const, offset: r.at + (r.axis === "x" ? 1.2 : -1.2), speed: 5 + (i % 2), from: r.from, to: r.to, junctions },
-  ];
-});
+const VEHICLES = 10;
+const RELEASE_GAP = 2.5; // seconds between two vehicles leaving the depot
+const DWELL = 4; // seconds a vehicle rests in the depot before its next lap
+const DEPOT_DOOR = -(CITY_HALF - 1); // x of the depot's doorway; anything west of it is inside
 
-type Vehicle = { lane: Lane; s: number; speed: number; cruise: number; isAuto: boolean; phase: number; group: THREE.Group; wheels: THREE.Object3D[] };
-const EDGE = 3; // metres over which a vehicle grows in at the start of its road and shrinks out at the end (no popping)
+// The circuit along road centre lines, starting inside the depot and ending back there.
+// It turns left at every corner (the easy turn when you drive on the left).
+const CENTRE: P[] = [
+  { x: DEPOT_DOOR - 6, z: 0 }, // inside the depot
+  { x: -RING, z: 0 }, // out along the main road to the west ring road
+  { x: -RING, z: RING }, // south down the west side
+  { x: 0, z: RING }, // east along the south side
+  { x: 0, z: 0 }, // north up the south road to the main junction
+  { x: RING, z: 0 }, // east along the main road
+  { x: RING, z: -RING }, // north up the east side
+  { x: -RING, z: -RING }, // west along the north side
+  { x: -RING, z: 0 }, // south down the west side, back to the depot road
+  { x: DEPOT_DOOR - 6, z: 0 }, // and back in through the door
+];
+
+/** The left-hand side of a direction of travel (facing +x, left is -z; facing +z, left is +x). */
+const leftOf = (a: P, b: P): P => {
+  const dx = Math.sign(b.x - a.x);
+  const dz = Math.sign(b.z - a.z);
+  return { x: dz, z: -dx };
+};
+
+/** The circuit moved into the left lane, with each corner rounded into a short curve. */
+function buildPath(): { pts: P[]; dist: number[] } {
+  const n = CENTRE.length;
+  const lane: P[] = CENTRE.map((p, i) => {
+    // A corner moves by both roads' left offsets; the two ends move by their one road's.
+    const a = i > 0 ? leftOf(CENTRE[i - 1], p) : { x: 0, z: 0 };
+    const b = i < n - 1 ? leftOf(p, CENTRE[i + 1]) : { x: 0, z: 0 };
+    const sx = i === 0 ? b.x : i === n - 1 ? a.x : a.x + b.x;
+    const sz = i === 0 ? b.z : i === n - 1 ? a.z : a.z + b.z;
+    return { x: p.x + LANE * sx, z: p.z + LANE * sz };
+  });
+  // The two ends sit in opposite lanes inside the depot: join them with a hidden U-turn.
+  const pts: P[] = [lane[0]];
+  for (let i = 1; i < n - 1; i++) {
+    const [a, v, b] = [lane[i - 1], lane[i], lane[i + 1]];
+    const toA = { x: Math.sign(a.x - v.x), z: Math.sign(a.z - v.z) };
+    const toB = { x: Math.sign(b.x - v.x), z: Math.sign(b.z - v.z) };
+    // A quadratic curve from just before the corner to just after it, bent by the corner.
+    const s = { x: v.x + toA.x * CORNER, z: v.z + toA.z * CORNER };
+    const e = { x: v.x + toB.x * CORNER, z: v.z + toB.z * CORNER };
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6;
+      const u = 1 - t;
+      pts.push({ x: u * u * s.x + 2 * u * t * v.x + t * t * e.x, z: u * u * s.z + 2 * u * t * v.z + t * t * e.z });
+    }
+  }
+  pts.push(lane[n - 1]);
+  const dist = [0];
+  for (let i = 1; i < pts.length; i++) dist.push(dist[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
+  return { pts, dist };
+}
+const PATH = buildPath();
+const LENGTH = PATH.dist[PATH.dist.length - 1];
+
+/** The point s metres along the circuit. */
+function pointAt(s: number): P {
+  const d = PATH.dist;
+  const c = Math.max(0, Math.min(LENGTH, s));
+  let i = 1;
+  while (i < d.length - 1 && d[i] < c) i++;
+  const t = (c - d[i - 1]) / Math.max(1e-6, d[i] - d[i - 1]);
+  const a = PATH.pts[i - 1];
+  const b = PATH.pts[i];
+  return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+}
+
+type Vehicle = {
+  s: number; // metres along the circuit
+  speed: number;
+  cruise: number;
+  wait: number; // seconds left to rest in the depot (it leaves when this reaches 0 and the way is clear)
+  isAuto: boolean;
+  phase: number;
+  group: THREE.Group;
+  wheels: THREE.Object3D[];
+  pos: P;
+  heading: P; // unit direction of travel
+};
 type Walker = { person: Person; axis: "x" | "z"; offset: number; from: number; to: number; s: number; dir: 1 | -1; speed: number; phase: number };
 
 export function createTraffic(scene: THREE.Scene) {
-  // ---- Vehicles: three per lane, spread along the loop; every third one is an auto ----
+  scene.add(makeDepot());
+
+  // ---- Vehicles: all start parked in the depot and leave in turn; every third is an auto ----
   const vehicles: Vehicle[] = [];
   const carColors = [0xef4444, 0xf8fafc, 0x2563eb, 0x0f172a, 0x9ca3af];
   const carModels: PropName[] = ["car_hatchback", "car_taxi_q", "car_taxi_kay"];
-  let n = 0;
-  for (const lane of LANES) {
-    const len = lane.to - lane.from;
-    const count = Math.max(3, Math.round(len / 32)); // about one vehicle every 32 m
-    for (const start of Array.from({ length: count }, (_, i) => lane.from + ((i + 0.1) / count) * len)) {
-      const isAuto = n % 3 === 1;
-      const { group, wheels } = isAuto ? makeAuto() : makeCar(carColors[n % carColors.length]);
-      // Cars: the box car shows until the real model loads, then the model replaces it.
-      if (!isAuto) swapIn(group, carModels[n % carModels.length], 3.8);
-      group.rotation.y = lane.axis === "x" ? (lane.dir * Math.PI) / 2 : lane.dir === 1 ? 0 : Math.PI;
-      scene.add(group);
-      // Each driver cruises a little faster or slower, so traffic doesn't move in lockstep.
-      const cruise = lane.speed * (isAuto ? 0.75 : 0.9 + ((n * 37) % 5) * 0.05);
-      vehicles.push({ lane, s: start + (n % 5), speed: cruise, cruise, isAuto, phase: n * 1.7, group, wheels });
-      n++;
-    }
+  for (let n = 0; n < VEHICLES; n++) {
+    const isAuto = n % 3 === 1;
+    const { group, wheels } = isAuto ? makeAuto() : makeCar(carColors[n % carColors.length]);
+    // Cars: the box car shows until the real model loads, then the model replaces it.
+    if (!isAuto) swapIn(group, carModels[n % carModels.length], 3.8);
+    group.visible = false; // parked inside the depot
+    scene.add(group);
+    // Each driver cruises a little faster or slower, so traffic doesn't move in lockstep.
+    const cruise = isAuto ? 4.2 : 5.2 + (n % 4) * 0.35;
+    vehicles.push({ s: 0, speed: 0, cruise, wait: 1 + n * RELEASE_GAP, isAuto, phase: n * 1.7, group, wheels, pos: pointAt(0), heading: { x: 1, z: 0 } });
   }
 
   // ---- People walking up and down the pavements ----
@@ -100,57 +166,58 @@ export function createTraffic(scene: THREE.Scene) {
   scene.add(cow);
   let cowDir = 1;
 
-  /** Where a vehicle is in the world: s runs from..to; dir -1 drives it the other way. */
-  const place = (v: Vehicle) => {
-    const along = v.lane.dir === 1 ? v.s : v.lane.from + v.lane.to - v.s;
-    return v.lane.axis === "x" ? { x: along, z: v.lane.offset } : { x: v.lane.offset, z: along };
-  };
-
-  /** Should this vehicle wait before the crossing ahead of it? */
-  const mustWait = (v: Vehicle, pos: { x: number; z: number }, all: { v: Vehicle; p: { x: number; z: number } }[]) => {
-    const a = v.lane.axis === "x" ? pos.x : pos.z;
-    for (const j of v.lane.junctions) {
-      const ja = v.lane.axis === "x" ? j.x : j.z;
-      const gap = (ja - a) * v.lane.dir - BOX - CAR_HALF; // metres until the front reaches the box
-      if (gap < 0 || gap > 2.5) continue; // not right at this crossing's edge
-      const inBox = (p: { x: number; z: number }, extra: number) => Math.abs(p.x - j.x) < BOX + extra && Math.abs(p.z - j.z) < BOX + extra;
-      for (const o of all) {
-        if (o.v.lane.axis === v.lane.axis) continue;
-        if (inBox(o.p, CAR_HALF)) return true; // someone is crossing right now
-        if (v.lane.axis === "z" && inBox(o.p, CAR_HALF + 2.5)) return true; // side roads give way to the main road
-      }
-    }
-    return false;
+  /** Is `o` just ahead of `v`, in its path? (Used to queue, and to stop for the player.) */
+  const ahead = (v: Vehicle, o: P, reach: number, width: number) => {
+    const dx = o.x - v.pos.x;
+    const dz = o.z - v.pos.z;
+    const along = dx * v.heading.x + dz * v.heading.z;
+    const across = Math.abs(dx * v.heading.z - dz * v.heading.x);
+    return along > 0.1 && along < reach && across < width;
   };
 
   const update = (dt: number, time: number, player: { x: number; z: number }, animate: boolean) => {
-    const all = vehicles.map((v) => ({ v, p: place(v) }));
-    for (const { v, p: pos } of all) {
-      // How far ahead the player is, along this lane (and whether they're in it).
-      const along = v.lane.axis === "x" ? (player.x - pos.x) * v.lane.dir : (player.z - pos.z) * v.lane.dir;
-      const across = v.lane.axis === "x" ? player.z - v.lane.offset : player.x - v.lane.offset;
-      const playerAhead = along > 0 && along < 4.5 && Math.abs(across) < 1.6;
-      // Queue behind the vehicle in front, in the same lane.
-      const queued = all.some(({ v: o, p }) => {
-        if (o === v || o.lane !== v.lane) return false;
-        const gap = (v.lane.axis === "x" ? p.x - pos.x : p.z - pos.z) * v.lane.dir;
-        return gap > 0 && gap < CAR_HALF * 2 + 2;
-      });
-      const target = playerAhead || queued || mustWait(v, pos, all) ? 0 : v.cruise;
+    for (const v of vehicles) {
+      const parked = v.s === 0;
+      if (parked) {
+        // Resting in the depot. Leave once the rest is over and the doorway is clear.
+        v.wait -= dt;
+        const doorClear = !vehicles.some((o) => o !== v && o.s > 0 && o.s < CAR_HALF * 2 + 5);
+        if (v.wait > 0 || !doorClear) continue;
+        v.s = 0.01;
+      }
+      // Stop for the player standing in front, or queue behind whoever is ahead.
+      // Ties at crossings (two vehicles each "ahead" of the other) go to the one further round.
+      const blocked =
+        ahead(v, player, 4.5, 1.6) ||
+        vehicles.some((o) => o !== v && o.s > 0 && ahead(v, o.pos, CAR_HALF * 2 + 2, 1.5) && !(ahead(o, v.pos, CAR_HALF * 2 + 2, 1.5) && o.s < v.s));
+      const target = blocked ? 0 : v.cruise;
       // Pull away gently, brake a bit faster: real drivers do both, and it reads as weight.
       const rate = target < v.speed ? 3.5 : 1.4;
       v.speed += (target - v.speed) * Math.min(1, dt * rate);
       v.s += v.speed * dt;
-      if (v.s > v.lane.to) v.s = v.lane.from;
-      const p = place(v);
-      // Grow in at the start of the road and shrink out at the end, instead of popping.
-      const edge = Math.min(1, (v.s - v.lane.from) / EDGE, (v.lane.to - v.s) / EDGE);
-      v.group.scale.setScalar(Math.max(0.001, edge * edge * (3 - 2 * edge)));
+      if (v.s >= LENGTH) {
+        // Back inside the depot: park, rest, then go round again.
+        v.s = 0;
+        v.speed = 0;
+        v.wait = DWELL;
+        v.group.visible = false;
+        v.pos = pointAt(0);
+        continue;
+      }
+      v.pos = pointAt(v.s);
+      // Face along the road: look a little ahead and a little behind, so turns are smooth.
+      const f = pointAt(v.s + 1.2);
+      const b = pointAt(v.s - 1.2);
+      const len = Math.hypot(f.x - b.x, f.z - b.z) || 1;
+      v.heading = { x: (f.x - b.x) / len, z: (f.z - b.z) / len };
+      v.group.rotation.y = Math.atan2(v.heading.x, v.heading.z);
+      // Hidden while inside the depot building; seen as soon as it rolls out of the door.
+      v.group.visible = v.pos.x > DEPOT_DOOR - 0.5;
       // Autos bounce and sway on their three wheels; cars ride smoother. Only while moving.
       const moving = Math.min(1, v.speed / 3);
       v.phase += dt * (v.isAuto ? 14 : 9) * moving;
       const bob = animate ? Math.sin(v.phase) * (v.isAuto ? 0.035 : 0.012) * moving : 0;
-      v.group.position.set(p.x, bob, p.z);
+      v.group.position.set(v.pos.x, bob, v.pos.z);
       v.group.rotation.z = animate && v.isAuto ? Math.sin(v.phase * 0.5) * 0.025 * moving : 0;
       for (const w of v.wheels) w.rotation.x += (v.speed * dt) / 0.3;
     }
@@ -177,15 +244,56 @@ export function createTraffic(scene: THREE.Scene) {
 
   /** Where the vehicles and the cow are right now, as rectangles you can't walk into. */
   const solids = (): Rect[] => {
-    const out: Rect[] = vehicles.map((v) => {
-      const p = place(v);
-      return v.lane.axis === "x" ? { x: p.x, z: p.z, width: CAR_HALF * 2, depth: 1.8 } : { x: p.x, z: p.z, width: 1.8, depth: CAR_HALF * 2 };
-    });
+    const out: Rect[] = vehicles
+      .filter((v) => v.group.visible)
+      .map((v) =>
+        Math.abs(v.heading.x) > Math.abs(v.heading.z)
+          ? { x: v.pos.x, z: v.pos.z, width: CAR_HALF * 2, depth: 1.8 }
+          : { x: v.pos.x, z: v.pos.z, width: 1.8, depth: CAR_HALF * 2 },
+      );
     out.push({ x: cow.position.x, z: cow.position.z, width: 2.1, depth: 0.9 }); // the cow walks along x
     return out;
   };
 
   return { update, solids };
+}
+
+/**
+ * The depot at the town's west gate, where every vehicle enters and leaves.
+ * A long shed across the main road with an open, dark doorway facing the town.
+ */
+function makeDepot() {
+  const g = new THREE.Group();
+  const wall = new THREE.MeshStandardMaterial({ color: 0xc9b79c, roughness: 0.9 });
+  const roof = new THREE.MeshStandardMaterial({ color: 0x8a4b32, roughness: 0.8 });
+  const dark = new THREE.MeshBasicMaterial({ color: 0x15171c });
+  const front = DEPOT_DOOR - 0.3; // the face with the doorway
+  const deep = 10;
+  const cx = front - deep / 2;
+  // Back and side walls, then the front wall in two pieces either side of the doorway.
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.2, 11), wall);
+  back.position.set(front - deep, 2.1, 0);
+  const sideN = new THREE.Mesh(new THREE.BoxGeometry(deep, 4.2, 0.4), wall);
+  sideN.position.set(cx, 2.1, -5.5);
+  const sideS = sideN.clone();
+  sideS.position.z = 5.5;
+  const leftOfDoor = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.2, 2.2), wall);
+  leftOfDoor.position.set(front, 2.1, -4.4);
+  const rightOfDoor = leftOfDoor.clone();
+  rightOfDoor.position.z = 4.4;
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.1, 6.6), wall);
+  lintel.position.set(front, 3.65, 0);
+  // Dark inside, so vehicles seem to vanish into shadow as they drive in.
+  const inside = new THREE.Mesh(new THREE.BoxGeometry(deep - 0.5, 3.1, 10.4), dark);
+  inside.position.set(cx - 0.1, 1.55, 0);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(deep + 1, 0.35, 12), roof);
+  top.position.set(cx, 4.35, 0);
+  // A striped sign over the door, so it reads as a depot, not a wall.
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.7, 4.5), new THREE.MeshStandardMaterial({ color: 0xf2c218 }));
+  sign.position.set(front + 0.3, 3.7, 0);
+  g.add(back, sideN, sideS, leftOfDoor, rightOfDoor, lintel, inside, top, sign);
+  g.traverse((o) => (o.castShadow = o.receiveShadow = true));
+  return g;
 }
 
 // ---------- Models ----------

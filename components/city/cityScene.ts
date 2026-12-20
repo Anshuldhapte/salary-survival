@@ -6,7 +6,6 @@
 // Built once per month screen and thrown away (dispose) when the screen closes.
 
 import * as THREE from "three";
-import { Sky } from "three/addons/objects/Sky.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { SETTINGS } from "@/lib/engine/settings";
 import { PLACES, START, CHAI_STALL, SWIGGO_HUB } from "@/lib/city/world";
@@ -17,6 +16,7 @@ import { makePerson, type Person } from "./people";
 import { preloadHumans, type ModelName } from "./models";
 import { buildGround, buildPlace, buildSkyline, buildStops, buildStreet, disposeTree, makeTextSprite, windowGlow } from "./props";
 import { createTraffic } from "./traffic";
+import { createSkyDome } from "./skyDome";
 import { createCameraRig, type View } from "./camera";
 import { createSeeThrough } from "./seeThrough";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
@@ -67,11 +67,10 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
 
   const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
 
-  // A real sky dome: blue overhead, pale at the horizon, with the sun in it.
-  const sky = new Sky();
-  sky.scale.setScalar(1000);
+  // A calm gradient sky (no glaring sun disc): blue overhead, haze-coloured at the horizon.
+  const sky = createSkyDome();
   const sunDir = new THREE.Vector3();
-  scene.add(sky);
+  scene.add(sky.mesh);
 
   // Soft light from all around (a studio "room" baked into an environment map), so
   // walls in shadow are never flat black, plus one sun for shape and shadows.
@@ -292,6 +291,9 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
   const duskFog = new THREE.Color(0x2b2d3f);
   const night = new THREE.Color(0x9fb4ff);
   const rainFog = new THREE.Color(0x8e98a1);
+  const dayTop = new THREE.Color(0x3f7fcf);
+  const duskTop = new THREE.Color(0x141a33);
+  const rainTop = new THREE.Color(0x6b7682);
   const applySky = () => {
     const d = now.day;
     const r = now.rain;
@@ -300,12 +302,6 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
     const elevation = 32 - d * 36; // 32° above the horizon down to just below it
     sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elevation), THREE.MathUtils.degToRad(250));
     const evening = Math.min(1, Math.max(0, (d - 0.3) / 0.7)); // golden hour, then dusk
-    sky.material.uniforms.sunPosition.value.copy(sunDir);
-    // Low turbidity + higher rayleigh = a clear, deeper blue sky instead of a milky white one.
-    sky.material.uniforms.turbidity.value = 1.5 + r * 12;
-    sky.material.uniforms.rayleigh.value = 2.2 + evening * 1.5;
-    sky.material.uniforms.mieCoefficient.value = 0.003;
-    sky.material.uniforms.mieDirectionalG.value = 0.8;
     // Low sun is warm; after sunset the "sun" becomes cool moonlight, so you can still see.
     sun.color.copy(white).lerp(warm, Math.min(1, d * 1.6)).lerp(night, Math.max(0, (d - 0.75) / 0.25));
     sun.intensity = (2.4 - evening * 1.6) * (1 - r * 0.7);
@@ -313,6 +309,9 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
     for (const m of windowGlow) m.emissiveIntensity = Math.max(0, evening - 0.2) * 1.4;
     const fog = scene.fog as THREE.Fog;
     fog.color.copy(clearFog).lerp(duskFog, evening).lerp(rainFog, r);
+    // The sky's horizon IS the fog colour (no seam); overhead is a deeper shade of the same mood.
+    sky.horizon.copy(fog.color);
+    sky.top.copy(dayTop).lerp(duskTop, evening).lerp(rainTop, r);
     fog.near = 55 - r * 30;
     fog.far = 120 - r * 55;
     lampGlow.emissiveIntensity = 0.3 + Math.max(evening, r) * 2.5;
@@ -425,6 +424,7 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
 
     // Keep the sun and its shadow box over the player, so shadows stay crisp everywhere.
     sun.target.position.set(player.position.x, 0, player.position.z);
+    sky.mesh.position.copy(camera.position); // the sky travels with you, so it never ends
     sun.position.copy(sun.target.position).addScaledVector(sunDir, 40);
 
     if (rig.view === "third") seeThrough.update(camera, fadeHead.set(player.position.x, 1.2, player.position.z));
