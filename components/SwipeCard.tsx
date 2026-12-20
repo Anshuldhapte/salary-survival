@@ -13,7 +13,8 @@ import { sfx } from "@/lib/sound";
 
 type Props = { card: Card; seconds: number; reduceMotion: boolean; onDecide: (accepted: boolean, timedOut: boolean) => void };
 
-const SWIPE_DISTANCE = 100; // pixels the card must travel to count as a swipe
+const SWIPE_DISTANCE = 70; // pixels the card must travel to count as a swipe (short, for thumbs)
+const FLICK_SPEED = 0.5; // px per ms: a quick flick counts even if it is short
 const FLY_MS = 220; // how long the card takes to fly off
 
 // Who's asking, shown like a contact in a chat app: initials, and their role.
@@ -30,6 +31,8 @@ export default function SwipeCard({ card, seconds, reduceMotion, onDecide }: Pro
   const [dragging, setDragging] = useState(false); // true while a finger is on the card
   const [exit, setExit] = useState<"left" | "right" | null>(null); // set once decided
   const dragStart = useRef<number | null>(null);
+  const dragNow = useRef(0); // the live drag distance (state can lag a frame behind the finger)
+  const lastMove = useRef({ x: 0, t: 0, speed: 0 }); // for flick speed
   const decided = useRef(false); // stops a swipe, a key and the timer all firing
 
   const decide = (accepted: boolean, timedOut = false) => {
@@ -68,21 +71,41 @@ export default function SwipeCard({ card, seconds, reduceMotion, onDecide }: Pro
   });
 
   // Dragging: follow the finger, then decide on release.
+  // Capture on the card itself (currentTarget), not the text under the finger, so the
+  // drag keeps working when the thumb slides off the words.
   const onPointerDown = (e: React.PointerEvent) => {
-    if (exit) return;
+    if (exit || !e.isPrimary) return;
     dragStart.current = e.clientX;
+    dragNow.current = 0;
+    lastMove.current = { x: e.clientX, t: e.timeStamp, speed: 0 };
     setDragging(true);
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId); // keep getting moves when the thumb leaves the card
+    } catch {} // the pointer already ended: nothing to follow
   };
   const onPointerMove = (e: React.PointerEvent) => {
-    if (dragStart.current !== null) setDragX(e.clientX - dragStart.current);
+    if (dragStart.current === null) return;
+    dragNow.current = e.clientX - dragStart.current;
+    const dt = e.timeStamp - lastMove.current.t;
+    if (dt > 0) lastMove.current = { x: e.clientX, t: e.timeStamp, speed: (e.clientX - lastMove.current.x) / dt };
+    setDragX(dragNow.current);
   };
   const onPointerUp = () => {
+    if (dragStart.current === null) return;
     dragStart.current = null;
     setDragging(false);
-    if (dragX > SWIPE_DISTANCE) decide(true);
-    else if (dragX < -SWIPE_DISTANCE) decide(false);
+    const d = dragNow.current;
+    const v = lastMove.current.speed;
+    if (d > SWIPE_DISTANCE || (d > 20 && v > FLICK_SPEED)) decide(true);
+    else if (d < -SWIPE_DISTANCE || (d < -20 && v < -FLICK_SPEED)) decide(false);
     else setDragX(0); // not far enough: spring back
+  };
+  // The phone took the touch away (a system gesture, a call): spring back, decide nothing.
+  const onPointerCancel = () => {
+    dragStart.current = null;
+    dragNow.current = 0;
+    setDragging(false);
+    setDragX(0);
   };
 
   // Where the card is drawn: following the finger, or flying off once decided.
@@ -106,9 +129,14 @@ export default function SwipeCard({ card, seconds, reduceMotion, onDecide }: Pro
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        onContextMenu={(e) => e.preventDefault()} // a long press must not open the phone's menu
         className={`${reduceMotion ? "" : "card-in"} mt-2 flex flex-1 cursor-grab touch-none select-none flex-col justify-center rounded-3xl bg-neutral-900 p-6 shadow-lg`}
         style={{
-          transform: `translateX(${x}px) rotate(${x / 20}deg)`,
+          transform: `translate3d(${x}px, 0, 0) rotate(${x / 20}deg)`,
+          willChange: "transform",
+          WebkitUserSelect: "none",
+          WebkitTouchCallout: "none",
           opacity: exit ? 0 : 1,
           // Spring back with a slight overshoot; fly off with ease-in.
           transition: dragging

@@ -33,7 +33,8 @@ const LANES: Lane[] = ROADS.flatMap((r, i) => {
   ];
 });
 
-type Vehicle = { lane: Lane; s: number; speed: number; group: THREE.Group; wheels: THREE.Object3D[] };
+type Vehicle = { lane: Lane; s: number; speed: number; cruise: number; isAuto: boolean; phase: number; group: THREE.Group; wheels: THREE.Object3D[] };
+const EDGE = 3; // metres over which a vehicle grows in at the start of its road and shrinks out at the end (no popping)
 type Walker = { person: Person; axis: "x" | "z"; offset: number; from: number; to: number; s: number; dir: 1 | -1; speed: number; phase: number };
 
 export function createTraffic(scene: THREE.Scene) {
@@ -51,7 +52,9 @@ export function createTraffic(scene: THREE.Scene) {
       if (!isAuto) swapIn(group, carModels[n % carModels.length], 3.8);
       group.rotation.y = lane.axis === "x" ? (lane.dir * Math.PI) / 2 : lane.dir === 1 ? 0 : Math.PI;
       scene.add(group);
-      vehicles.push({ lane, s: start + (n % 5), speed: lane.speed, group, wheels });
+      // Each driver cruises a little faster or slower, so traffic doesn't move in lockstep.
+      const cruise = lane.speed * (isAuto ? 0.75 : 0.9 + ((n * 37) % 5) * 0.05);
+      vehicles.push({ lane, s: start + (n % 5), speed: cruise, cruise, isAuto, phase: n * 1.7, group, wheels });
       n++;
     }
   }
@@ -132,12 +135,22 @@ export function createTraffic(scene: THREE.Scene) {
         const gap = (v.lane.axis === "x" ? p.x - pos.x : p.z - pos.z) * v.lane.dir;
         return gap > 0 && gap < CAR_HALF * 2 + 2;
       });
-      const target = playerAhead || queued || mustWait(v, pos, all) ? 0 : v.lane.speed;
-      v.speed += (target - v.speed) * Math.min(1, dt * 4); // ease, so stops aren't instant
+      const target = playerAhead || queued || mustWait(v, pos, all) ? 0 : v.cruise;
+      // Pull away gently, brake a bit faster: real drivers do both, and it reads as weight.
+      const rate = target < v.speed ? 3.5 : 1.4;
+      v.speed += (target - v.speed) * Math.min(1, dt * rate);
       v.s += v.speed * dt;
       if (v.s > v.lane.to) v.s = v.lane.from;
       const p = place(v);
-      v.group.position.set(p.x, 0, p.z);
+      // Grow in at the start of the road and shrink out at the end, instead of popping.
+      const edge = Math.min(1, (v.s - v.lane.from) / EDGE, (v.lane.to - v.s) / EDGE);
+      v.group.scale.setScalar(Math.max(0.001, edge * edge * (3 - 2 * edge)));
+      // Autos bounce and sway on their three wheels; cars ride smoother. Only while moving.
+      const moving = Math.min(1, v.speed / 3);
+      v.phase += dt * (v.isAuto ? 14 : 9) * moving;
+      const bob = animate ? Math.sin(v.phase) * (v.isAuto ? 0.035 : 0.012) * moving : 0;
+      v.group.position.set(p.x, bob, p.z);
+      v.group.rotation.z = animate && v.isAuto ? Math.sin(v.phase * 0.5) * 0.025 * moving : 0;
       for (const w of v.wheels) w.rotation.x += (v.speed * dt) / 0.3;
     }
 

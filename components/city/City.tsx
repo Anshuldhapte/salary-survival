@@ -330,7 +330,7 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
       {info === "scam" && <ScamPanel onDecide={decideScam} />}
 
       {!busy && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2">
+        <div className="absolute inset-x-0 bottom-2">
           <Joystick onMove={(x, z) => sceneRef.current?.setInput(x, z)} />
         </div>
       )}
