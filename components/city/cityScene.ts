@@ -61,7 +61,9 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
 
   const scene = new THREE.Scene();
   let disposed = false;
-  scene.fog = new THREE.Fog(0xcfe3ee, 40, 90); // far things fade into the haze
+  // Far things fade into a soft blue haze that matches the sky at the horizon, so the
+  // edge of the world melts into the sky instead of a white wall.
+  scene.fog = new THREE.Fog(0x9cc3e4, 55, 120);
 
   const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
 
@@ -86,7 +88,7 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
     envMap = next;
     scene.environment = next;
   });
-  scene.environmentIntensity = 0.5;
+  scene.environmentIntensity = 0.4; // less glare off the sunset photo
   const fill = new THREE.HemisphereLight(0xdbeeff, 0x6f8f5f, 0.8);
   scene.add(fill);
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.6);
@@ -155,10 +157,23 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
 
   // ---- Camera: third person by default; drag the screen to look around ----
   const rig = createCameraRig(camera, colliders);
-  let dragFrom: { id: number; x: number; y: number } | null = null;
+  let dragFrom: { id: number; x: number; y: number; sx: number; sy: number; at: number } | null = null;
+  // Tap to walk: a quick tap (not a drag) on the city walks you to that spot.
+  // Easier than the joystick for many players: tap the person you want to meet.
+  let walkTo: THREE.Vector3 | null = null;
+  let stuckFor = 0;
+  const ray = new THREE.Raycaster();
+  const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const tapMarker = new THREE.Mesh(
+    new THREE.RingGeometry(0.35, 0.5, 24),
+    new THREE.MeshBasicMaterial({ color: 0xd9f99d, transparent: true, opacity: 0.9, depthWrite: false }),
+  );
+  tapMarker.rotation.x = -Math.PI / 2;
+  tapMarker.visible = false;
+  scene.add(tapMarker);
   const onPointerDown = (e: PointerEvent) => {
     if (dragFrom) return; // one finger looks; the joystick has its own
-    dragFrom = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    dragFrom = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, at: e.timeStamp };
     try {
       canvas.setPointerCapture(e.pointerId); // keep getting moves even if the finger leaves the canvas
     } catch {
@@ -172,7 +187,18 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
     dragFrom.y = e.clientY;
   };
   const onPointerUp = (e: PointerEvent) => {
-    if (dragFrom?.id === e.pointerId) dragFrom = null;
+    if (dragFrom?.id !== e.pointerId) return;
+    const tap = e.type === "pointerup" && Math.hypot(e.clientX - dragFrom.sx, e.clientY - dragFrom.sy) < 12 && e.timeStamp - dragFrom.at < 350;
+    dragFrom = null;
+    if (!tap || paused) return;
+    const box = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1), camera);
+    const hit = ray.ray.intersectPlane(groundPlane, new THREE.Vector3());
+    if (!hit || hit.distanceTo(player.position) > 45) return; // tapped the sky or far away
+    walkTo = hit;
+    stuckFor = 0;
+    tapMarker.position.set(hit.x, 0.03, hit.z);
+    tapMarker.visible = true;
   };
   canvas.addEventListener("pointerdown", onPointerDown);
   canvas.addEventListener("pointermove", onPointerMove);
@@ -262,7 +288,7 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
   const now = { day: 0, rain: 0 };
   const warm = new THREE.Color(0xff9a4d);
   const white = new THREE.Color(0xfff0d8);
-  const clearFog = new THREE.Color(0xe2c9a6);
+  const clearFog = new THREE.Color(0x9cc3e4); // pleasant sky blue (was a pale beige that read as white)
   const duskFog = new THREE.Color(0x2b2d3f);
   const night = new THREE.Color(0x9fb4ff);
   const rainFog = new THREE.Color(0x8e98a1);
@@ -275,8 +301,11 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
     sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elevation), THREE.MathUtils.degToRad(250));
     const evening = Math.min(1, Math.max(0, (d - 0.3) / 0.7)); // golden hour, then dusk
     sky.material.uniforms.sunPosition.value.copy(sunDir);
-    sky.material.uniforms.turbidity.value = 4 + r * 12;
-    sky.material.uniforms.rayleigh.value = 1.5 + evening * 2;
+    // Low turbidity + higher rayleigh = a clear, deeper blue sky instead of a milky white one.
+    sky.material.uniforms.turbidity.value = 1.5 + r * 12;
+    sky.material.uniforms.rayleigh.value = 2.2 + evening * 1.5;
+    sky.material.uniforms.mieCoefficient.value = 0.003;
+    sky.material.uniforms.mieDirectionalG.value = 0.8;
     // Low sun is warm; after sunset the "sun" becomes cool moonlight, so you can still see.
     sun.color.copy(white).lerp(warm, Math.min(1, d * 1.6)).lerp(night, Math.max(0, (d - 0.75) / 0.25));
     sun.intensity = (2.4 - evening * 1.6) * (1 - r * 0.7);
@@ -284,7 +313,8 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
     for (const m of windowGlow) m.emissiveIntensity = Math.max(0, evening - 0.2) * 1.4;
     const fog = scene.fog as THREE.Fog;
     fog.color.copy(clearFog).lerp(duskFog, evening).lerp(rainFog, r);
-    fog.far = 90 - r * 45;
+    fog.near = 55 - r * 30;
+    fog.far = 120 - r * 55;
     lampGlow.emissiveIntensity = 0.3 + Math.max(evening, r) * 2.5;
     renderer.toneMappingExposure = 0.9 - r * 0.2 - evening * 0.1;
     rain.visible = r > 0.05;
@@ -307,7 +337,18 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
       ix /= len;
       iz /= len;
     }
-    const moving = !paused && len > 0.05;
+    // The stick or keys always win over a tap; touching them cancels the tap walk.
+    if (len > 0.05 && walkTo) walkTo = null;
+    let w = len > 0.05 ? rig.toWorld(ix, iz) : null;
+    if (!w && walkTo && !paused) {
+      const dx = walkTo.x - player.position.x;
+      const dz = walkTo.z - player.position.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.4 || stuckFor > 0.6) walkTo = null; // arrived, or a wall or car is in the way
+      else w = { x: dx / d, z: dz / d };
+    }
+    tapMarker.visible = !!walkTo;
+    const moving = !paused && w !== null;
     if (!moving) {
       // Standing still: a car that rolls into you still nudges you aside, never through you.
       const held = moveWithCollisions(player.position.x, player.position.z, 0, 0, traffic.solids());
@@ -317,12 +358,14 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
 
     if (moving) {
       // "Up" on the stick walks away from the camera, whichever way it faces.
-      const w = rig.toWorld(ix, iz);
+      const dir = w!;
       const step = SETTINGS.city.walkSpeed * dt;
-      const next = moveWithCollisions(player.position.x, player.position.z, w.x * step, w.z * step, traffic.solids());
+      const next = moveWithCollisions(player.position.x, player.position.z, dir.x * step, dir.z * step, traffic.solids());
+      // Barely moved this frame while tap-walking = blocked; give up after a moment.
+      stuckFor = Math.hypot(next.x - player.position.x, next.z - player.position.z) < step * 0.3 ? stuckFor + dt : 0;
       player.position.x = next.x;
       player.position.z = next.z;
-      player.rotation.y = Math.atan2(w.x, w.z); // face where you walk
+      player.rotation.y = Math.atan2(dir.x, dir.z); // face where you walk
       walkTime += dt;
       // A footstep each time a leg finishes its swing (twice per cycle).
       const footstep = Math.floor((walkTime * 10) / Math.PI);
@@ -404,6 +447,7 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
     setPaused: (p) => {
       paused = p;
       keys.clear(); // a key or thumb held when a dialog opens must not keep walking afterwards
+      walkTo = null;
       stick.x = stick.z = 0;
     },
     dispose: () => {

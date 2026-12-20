@@ -294,7 +294,7 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
           </ul>
         </div>
         <div className="mt-2 flex items-center justify-between">
-          <span className="rounded-full bg-black/40 px-3 py-1 text-xs text-white">Drag to look around</span>
+          <span className="rounded-full bg-black/40 px-3 py-1 text-xs text-white">Tap to walk · drag to look</span>
           <button
             onClick={nextView}
             aria-label={`Camera: ${VIEW_NAMES[view]}. Tap to switch (V key).`}

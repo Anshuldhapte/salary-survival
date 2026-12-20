@@ -13,7 +13,7 @@ import { BUS_STOP, CHAI_STALL, CITY_HALF, PAVEMENT, PLACES, RING, ROAD_HALF, STA
 /** A straight road: along x (east–west) or z (north–south), at a fixed z or x, from..to. */
 export type Road = { axis: "x" | "z"; at: number; from: number; to: number };
 
-const L = CITY_HALF + 8; // roads run a little past the edge of town
+const L = CITY_HALF + 45; // roads run on past the town into the haze, so traffic comes from the distance
 export const ROADS: Road[] = [
   { axis: "x", at: 0, from: -L, to: L }, // the main road
   { axis: "z", at: 0, from: 0, to: L }, // south from the junction (north is the plaza)

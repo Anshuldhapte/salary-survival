@@ -45,7 +45,8 @@ export function createTraffic(scene: THREE.Scene) {
   let n = 0;
   for (const lane of LANES) {
     const len = lane.to - lane.from;
-    for (const start of [0.05, 0.4, 0.72].map((f) => lane.from + f * len)) {
+    const count = Math.max(3, Math.round(len / 32)); // about one vehicle every 32 m
+    for (const start of Array.from({ length: count }, (_, i) => lane.from + ((i + 0.1) / count) * len)) {
       const isAuto = n % 3 === 1;
       const { group, wheels } = isAuto ? makeAuto() : makeCar(carColors[n % carColors.length]);
       // Cars: the box car shows until the real model loads, then the model replaces it.

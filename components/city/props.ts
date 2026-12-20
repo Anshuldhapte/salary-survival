@@ -34,8 +34,8 @@ function tileOn(material: THREE.MeshStandardMaterial, url: string, width: number
 export function buildGround(scene: THREE.Scene) {
   // Grass reaches far beyond the city so the camera never sees the end of the world.
   const grassMat = new THREE.MeshStandardMaterial({ color: 0x6d8257, userData: { tint: 0xb9c2a4 } });
-  tileOn(grassMat, "/textures/grass.webp", 300, 300, 3);
-  const grass = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), grassMat);
+  tileOn(grassMat, "/textures/grass.webp", 400, 400, 3);
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), grassMat);
   grass.rotation.x = -Math.PI / 2;
   grass.receiveShadow = true;
   scene.add(grass);
