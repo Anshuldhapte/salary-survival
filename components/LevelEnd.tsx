@@ -9,7 +9,8 @@ import { rupees } from "@/lib/format";
 import { track } from "@/lib/analytics";
 
 // A Google Form (or any form) link for play-testers. Set it in .env.local / Vercel.
-const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL;
+// Our playtest form (public link, not a secret); an env var can point it elsewhere.
+const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || "https://docs.google.com/forms/d/e/1FAIpQLSdgazit2DKZgddMdOXunhPGt3qQqR4goHMZ3NHeFqcmZaLFpw/viewform";
 
 type Props = { state: GameState; score: number; bestScore: number | null; isNewBest: boolean; onRestart: () => void };
 

@@ -4,6 +4,12 @@ Due Sun 20 Dec. Two things to hand in: a Loom of the AI agents, and feedback fro
 
 ## Order of work (today and tomorrow)
 
+**Status (20 Dec):** steps 1–3 are done. The Gemini key works, the AI writes cards on the live site, and the game is at https://salary-survival-azure.vercel.app. The feedback form is live and linked from the game's level-end screen.
+- Form (send to testers): https://docs.google.com/forms/d/e/1FAIpQLSdgazit2DKZgddMdOXunhPGt3qQqR4goHMZ3NHeFqcmZaLFpw/viewform
+- Responses sheet (the proof): https://docs.google.com/spreadsheets/d/1aCscGCVi9efY0us9oCKqRruQ7aXEdwLuzGW5bQc27ac/edit
+
+Next: send the message below to 10 people, then record the Loom.
+
 1. **Get an AI key.** Without one the agents never appear. Either works; the game picks whichever is set:
    - **Free: Google Gemini.** Go to aistudio.google.com, sign in, click **Get API key → Create API key**, copy it. Put `GEMINI_API_KEY=...` in `.env.local`. Note: on the free tier, Google may use the prompts to improve its products (they're game text only, no personal data).
    - **Paid: Claude.** console.anthropic.com → Billing → API Keys. Put `ANTHROPIC_API_KEY=...` in `.env.local`. About $2–3 for all the testing.
@@ -14,6 +20,15 @@ Due Sun 20 Dec. Two things to hand in: a Loom of the AI agents, and feedback fro
 5. **Record the Loom** (about 4 minutes, script below).
 6. **Fill in the feedback log** at the bottom of this file and hand it in with the Loom link.
 
+## Message to send testers (WhatsApp)
+
+> Hey! I made a small game for my AI course: your first year of salary in an Indian city. Takes about 5 minutes on your phone.
+> Play: https://salary-survival-azure.vercel.app
+> Then please fill this 2-minute form (no email needed): https://docs.google.com/forms/d/e/1FAIpQLSdgazit2DKZgddMdOXunhPGt3qQqR4goHMZ3NHeFqcmZaLFpw/viewform
+> Be brutally honest, it helps us a lot. Tip: play at least to month 2, that's when the AI starts aiming cards at your habits 🙂
+
+Send it to people who haven't played before, a few at a time: the free AI tier handles only a few players per minute.
+
 ## Loom script (about 4 minutes)
 
 Record the browser in a phone-sized window (390 px wide), with your face in the corner.
@@ -22,7 +37,7 @@ Record the browser in a phone-sized window (390 px wide), with your face in the 
 | --- | --- | --- |
 | 0:00–0:20 | Title screen | "Salary Survival is a 12-minute game about your first salary. Two AI agents play against your money habits." |
 | 0:20–0:50 | `Doc/component-map.pdf` | "The rule: code decides every rupee, score and strike. The AI only writes words, and code checks everything it writes." Point at steps 4, 7 and 8. |
-| 0:50–1:40 | Play month 1 fast: say yes to Rohan's plans | "In month 1 the cards are hand-written. I'm overspending on purpose, so the agent has a habit to aim at." |
+| 0:50–1:40 | Play month 1 fast: tap a person to walk to them, say yes to Rohan's plans | "In month 1 the cards are hand-written. I'm overspending on purpose, so the agent has a habit to aim at." |
 | 1:40–2:40 | **Agent 1, the Event Director.** Month 2's cards | "Code noticed I say yes to everything and picked that as my weak spot. The Director wrote these cards for me; it remembers what I did in month 1." Show `lib/engine/director.ts` (`pickTarget`) for 10 seconds. |
 | 2:40–3:20 | **Agent 2, the Coach.** The month-end screen | "The Coach wrote a one-line debrief about my actual choices, and the Source chip shows the RBI or SEBI tip it used." Tap the chip. |
 | 3:20–3:50 | `app/api/director/route.ts` | "If the AI breaks a rule, like a number in the text or a cost too high, the reply is retried once, then hand-written cards are used. Money effects are clamped by code." |
