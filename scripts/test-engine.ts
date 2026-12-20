@@ -66,7 +66,7 @@ check("same seed replays to the same result", JSON.stringify(playRun(123)) === J
 check("different seeds give different decks", deckForSeed(CARDS, 1).map((c) => c.id).join() !== deckForSeed(CARDS, 2).map((c) => c.id).join());
 
 // 5. Save file: round trip, corrupt data, newer version, old version.
-const save: SaveData = { version: SAVE_VERSION, bestScore: 748, bestRide: 1200, settings: { muted: true, reduceMotion: false }, run: newGame(5) };
+const save: SaveData = { version: SAVE_VERSION, bestScore: 748, bestRide: 1200, settings: { muted: true, reduceMotion: false, relaxed: true }, run: newGame(5) };
 const loaded = parseSave(JSON.stringify(save));
 check("save round-trips", JSON.stringify(loaded) === JSON.stringify(save));
 check("corrupt save falls back to empty", parseSave('{"version": 1, "best') .bestScore === null);

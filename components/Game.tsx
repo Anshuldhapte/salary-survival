@@ -219,7 +219,7 @@ export default function Game() {
             cards={monthCards}
             allCards={knownCards}
             doneIds={doneIds}
-            seconds={SETTINGS.level1.cardSeconds}
+            seconds={save.settings.relaxed ? 0 : SETTINGS.level1.cardSeconds}
             reduceMotion={reduceMotion}
             onDecide={decideCard}
             onScam={decideScam}

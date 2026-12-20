@@ -15,7 +15,8 @@ export const SAVE_VERSION = 5; // 2: run history. 3: side-hustle totals. 4: best
 const KEY = "salary-survival:save";
 const OLD_BEST_KEY = "salary-survival:best-score:level1"; // before saves had versions
 
-export type Settings = { muted: boolean; reduceMotion: boolean };
+// relaxed: no card timer (tester feedback: money choices deserve thinking time). Old saves read it as off.
+export type Settings = { muted: boolean; reduceMotion: boolean; relaxed: boolean };
 
 export type SaveData = {
   version: number;
@@ -25,7 +26,7 @@ export type SaveData = {
   run: GameState | null; // a run in progress, saved at payday; null when none
 };
 
-const DEFAULTS: SaveData = { version: SAVE_VERSION, bestScore: null, bestRide: null, settings: { muted: false, reduceMotion: false }, run: null };
+const DEFAULTS: SaveData = { version: SAVE_VERSION, bestScore: null, bestRide: null, settings: { muted: false, reduceMotion: false, relaxed: false }, run: null };
 
 // ---------- Pure functions (no browser), so scripts/test-engine.ts can test them ----------
 
@@ -81,7 +82,7 @@ export function parseSave(text: string | null): SaveData {
     version: SAVE_VERSION,
     bestScore: isNum(data.bestScore) ? data.bestScore : null,
     bestRide: isNum(data.bestRide) ? data.bestRide : null,
-    settings: { muted: s.muted === true, reduceMotion: s.reduceMotion === true },
+    settings: { muted: s.muted === true, reduceMotion: s.reduceMotion === true, relaxed: s.relaxed === true },
     run: validRun(data.run),
   };
 }

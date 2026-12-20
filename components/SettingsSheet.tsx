@@ -33,6 +33,12 @@ export default function SettingsSheet({ open, settings, onChange, onClose }: Pro
           on={settings.reduceMotion}
           onToggle={() => onChange({ ...settings, reduceMotion: !settings.reduceMotion })}
         />
+        <Toggle
+          label="Relaxed mode"
+          detail="No timer on cards: take your time to decide"
+          on={settings.relaxed}
+          onToggle={() => onChange({ ...settings, relaxed: !settings.relaxed })}
+        />
       </div>
       <button autoFocus onClick={onClose} className="mt-6 h-14 w-full rounded-2xl bg-lime-300 text-lg font-bold text-neutral-950">
         Done

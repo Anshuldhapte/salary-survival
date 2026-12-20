@@ -31,12 +31,15 @@ export default function Welcome({ bestScore, savedMonth, onStart, onContinue, on
         </p>
 
         <ol className="mt-10 space-y-4 text-lg">
-          <Rule n={1}>Payday: split your salary into five jars.</Rule>
+          <Rule n={1}>
+            Payday: split your salary into five jars: Needs (rent, food), Wants (fun), Emergency fund, SIP (investing) and EMI (paying off debt).
+          </Rule>
           <Rule n={2}>
-            Walk the city. People will ask for money. Swipe right for yes, left for no. You get {SETTINGS.level1.cardSeconds} seconds.
+            Walk the city. People will ask for money. Swipe right for yes, left for no. You get {SETTINGS.level1.cardSeconds} seconds (or turn on Relaxed mode in Settings). Each card shows what yes and no cost.
           </Rule>
           <Rule n={3}>
-            End on a score of {SETTINGS.passScore}+. Miss a payment, burn out or fall for a scam: that&apos;s a strike. Three and you&apos;re out.
+            End on a Money Health Score of {SETTINGS.passScore}+ (it runs 300–900: savings, low debt, happiness and investing). Miss a
+            payment, burn out or fall for a scam: that&apos;s a strike. Three and you&apos;re out.
           </Rule>
         </ol>
       </div>

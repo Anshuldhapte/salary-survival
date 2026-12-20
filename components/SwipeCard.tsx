@@ -11,22 +11,44 @@ import type { Card } from "@/lib/engine/types";
 import { rupees } from "@/lib/format";
 import { sfx } from "@/lib/sound";
 
-type Props = { card: Card; seconds: number; reduceMotion: boolean; onDecide: (accepted: boolean, timedOut: boolean) => void };
+type Props = {
+  card: Card;
+  seconds: number;
+  reduceMotion: boolean;
+  onDecide: (accepted: boolean, timedOut: boolean) => void;
+};
 
 const SWIPE_DISTANCE = 70; // pixels the card must travel to count as a swipe (short, for thumbs)
 const FLICK_SPEED = 0.5; // px per ms: a quick flick counts even if it is short
 const FLY_MS = 220; // how long the card takes to fly off
 
 // Who's asking, shown like a contact in a chat app: initials, and their role.
-const CONTACTS: Record<Card["character"], { initials: string; role: string; color: string }> = {
+const CONTACTS: Record<
+  Card["character"],
+  { initials: string; role: string; color: string }
+> = {
   Rohan: { initials: "R", role: "Flatmate", color: "bg-sky-400" },
   Mom: { initials: "M", role: "Mom", color: "bg-pink-400" },
-  "Venkatesh uncle": { initials: "VU", role: "Landlord", color: "bg-amber-400" },
-  "Priya from HR": { initials: "P", role: "HR, your office", color: "bg-violet-400" },
+  "Venkatesh uncle": {
+    initials: "VU",
+    role: "Landlord",
+    color: "bg-amber-400",
+  },
+  "Priya from HR": {
+    initials: "P",
+    role: "HR, your office",
+    color: "bg-violet-400",
+  },
 };
 
-export default function SwipeCard({ card, seconds, reduceMotion, onDecide }: Props) {
-  const [timeLeft, setTimeLeft] = useState(seconds);
+export default function SwipeCard({
+  card,
+  seconds,
+  reduceMotion,
+  onDecide,
+}: Props) {
+  const untimed = seconds <= 0; // Relaxed mode: no countdown, the card waits for a swipe
+  const [timeLeft, setTimeLeft] = useState(untimed ? 1 : seconds);
   const [dragX, setDragX] = useState(0);
   const [dragging, setDragging] = useState(false); // true while a finger is on the card
   const [exit, setExit] = useState<"left" | "right" | null>(null); // set once decided
@@ -45,18 +67,19 @@ export default function SwipeCard({ card, seconds, reduceMotion, onDecide }: Pro
 
   // Count down every 100 ms (stops once decided).
   useEffect(() => {
-    if (exit) return;
+    if (exit || untimed) return;
     const t = setInterval(() => setTimeLeft((s) => Math.max(0, s - 0.1)), 100);
     return () => clearInterval(t);
-  }, [exit]);
+  }, [exit, untimed]);
 
   // Tick on each of the last 3 whole seconds; decline at zero.
   const wholeSeconds = Math.ceil(timeLeft);
   useEffect(() => {
-    if (wholeSeconds <= 3 && wholeSeconds > 0 && !decided.current) sfx.tick();
-  }, [wholeSeconds]);
+    if (!untimed && wholeSeconds <= 3 && wholeSeconds > 0 && !decided.current)
+      sfx.tick();
+  }, [wholeSeconds, untimed]);
   useEffect(() => {
-    if (timeLeft <= 0) decide(false, true);
+    if (!untimed && timeLeft <= 0) decide(false, true);
   });
 
   // Arrow keys: ← decline, → accept.
@@ -87,7 +110,12 @@ export default function SwipeCard({ card, seconds, reduceMotion, onDecide }: Pro
     if (dragStart.current === null) return;
     dragNow.current = e.clientX - dragStart.current;
     const dt = e.timeStamp - lastMove.current.t;
-    if (dt > 0) lastMove.current = { x: e.clientX, t: e.timeStamp, speed: (e.clientX - lastMove.current.x) / dt };
+    if (dt > 0)
+      lastMove.current = {
+        x: e.clientX,
+        t: e.timeStamp,
+        speed: (e.clientX - lastMove.current.x) / dt,
+      };
     setDragX(dragNow.current);
   };
   const onPointerUp = () => {
@@ -97,7 +125,8 @@ export default function SwipeCard({ card, seconds, reduceMotion, onDecide }: Pro
     const d = dragNow.current;
     const v = lastMove.current.speed;
     if (d > SWIPE_DISTANCE || (d > 20 && v > FLICK_SPEED)) decide(true);
-    else if (d < -SWIPE_DISTANCE || (d < -20 && v < -FLICK_SPEED)) decide(false);
+    else if (d < -SWIPE_DISTANCE || (d < -20 && v < -FLICK_SPEED))
+      decide(false);
     else setDragX(0); // not far enough: spring back
   };
   // The phone took the touch away (a system gesture, a call): spring back, decide nothing.
@@ -110,19 +139,41 @@ export default function SwipeCard({ card, seconds, reduceMotion, onDecide }: Pro
 
   // Where the card is drawn: following the finger, or flying off once decided.
   const x = exit === "right" ? 500 : exit === "left" ? -500 : dragX;
-  const costText = (money: number) => (money === 0 ? "Free" : money < 0 ? `−${rupees(-money)}` : `+${rupees(money)}`);
-  const urgent = timeLeft < 3;
+  const costText = (money: number) =>
+    money === 0
+      ? "Free"
+      : money < 0
+        ? `−${rupees(-money)}`
+        : `+${rupees(money)}`;
+  const urgent = !untimed && timeLeft < 3;
 
   return (
     <div className="flex flex-1 flex-col">
       {/* Timer bar: turns red AND shows a ⏰ in the last 3 seconds (not colour alone) */}
-      <div className="h-2 overflow-hidden rounded-full bg-neutral-800" role="timer" aria-label={`${wholeSeconds} seconds left`}>
-        <div className={`h-full ${urgent ? "bg-red-500" : "bg-lime-300"}`} style={{ width: `${(timeLeft / seconds) * 100}%` }} />
-      </div>
-      <p className={`mt-1 text-right font-mono text-sm ${urgent ? "font-bold text-red-400" : "text-neutral-400"}`}>
-        {urgent && "⏰ "}
-        {wholeSeconds}s
-      </p>
+      {untimed ? (
+        <p className="text-right text-sm text-neutral-400">
+          Relaxed mode · no timer
+        </p>
+      ) : (
+        <>
+          <div
+            className="h-2 overflow-hidden rounded-full bg-neutral-800"
+            role="timer"
+            aria-label={`${wholeSeconds} seconds left`}
+          >
+            <div
+              className={`h-full ${urgent ? "bg-red-500" : "bg-lime-300"}`}
+              style={{ width: `${(timeLeft / seconds) * 100}%` }}
+            />
+          </div>
+          <p
+            className={`mt-1 text-right font-mono text-sm ${urgent ? "font-bold text-red-400" : "text-neutral-400"}`}
+          >
+            {urgent && "⏰ "}
+            {wholeSeconds}s
+          </p>
+        </>
+      )}
 
       {/* The card itself */}
       <div
@@ -147,31 +198,53 @@ export default function SwipeCard({ card, seconds, reduceMotion, onDecide }: Pro
         }}
       >
         <div className="flex items-center gap-3">
-          <span aria-hidden className={`flex h-11 w-11 items-center justify-center rounded-full font-bold text-neutral-950 ${CONTACTS[card.character].color}`}>
+          <span
+            aria-hidden
+            className={`flex h-11 w-11 items-center justify-center rounded-full font-bold text-neutral-950 ${CONTACTS[card.character].color}`}
+          >
             {CONTACTS[card.character].initials}
           </span>
           <span>
             <span className="block font-bold">{card.character}</span>
-            <span className="block text-sm text-neutral-400">{CONTACTS[card.character].role}</span>
+            <span className="block text-sm text-neutral-400">
+              {CONTACTS[card.character].role}
+            </span>
           </span>
         </div>
         <p className="mt-2 text-2xl font-bold leading-snug">{card.text}</p>
 
         {/* Hints that appear while dragging (icon + colour + words) */}
-        <p aria-hidden={Math.abs(dragX) <= 30} className={`mt-6 text-center font-bold ${dragX > 30 ? "text-lime-300" : dragX < -30 ? "text-red-400" : "text-transparent"}`}>
-          {dragX > 30 ? `✓ ${card.accept.label}` : dragX < -30 ? `✗ ${card.decline.label}` : "."}
+        <p
+          aria-hidden={Math.abs(dragX) <= 30}
+          className={`mt-6 text-center font-bold ${dragX > 30 ? "text-lime-300" : dragX < -30 ? "text-red-400" : "text-transparent"}`}
+        >
+          {dragX > 30
+            ? `✓ ${card.accept.label}`
+            : dragX < -30
+              ? `✗ ${card.decline.label}`
+              : "."}
         </p>
       </div>
 
       {/* Buttons: same as swiping */}
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <button onClick={() => decide(false)} className="min-h-14 rounded-2xl bg-neutral-900 p-2 font-bold ring-2 ring-neutral-700 active:scale-[0.98]">
+        <button
+          onClick={() => decide(false)}
+          className="min-h-14 rounded-2xl bg-neutral-900 p-2 font-bold ring-2 ring-neutral-700 active:scale-[0.98]"
+        >
           ← {card.decline.label}
-          <span className="block text-sm font-normal text-neutral-400">{costText(card.decline.money)}</span>
+          <span className="block text-sm font-normal text-neutral-400">
+            {costText(card.decline.money)}
+          </span>
         </button>
-        <button onClick={() => decide(true)} className="min-h-14 rounded-2xl bg-lime-300 p-2 font-bold text-neutral-950 active:scale-[0.98]">
+        <button
+          onClick={() => decide(true)}
+          className="min-h-14 rounded-2xl bg-lime-300 p-2 font-bold text-neutral-950 active:scale-[0.98]"
+        >
           {card.accept.label} →
-          <span className="block text-sm font-semibold text-neutral-700">{costText(card.accept.money)}</span>
+          <span className="block text-sm font-semibold text-neutral-700">
+            {costText(card.accept.money)}
+          </span>
         </button>
       </div>
     </div>

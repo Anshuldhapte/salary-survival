@@ -42,6 +42,8 @@ export default function Budget({ month, salary, startJars, minimumDue, onDone }:
         <span className={`font-display text-2xl font-bold ${unallocated > 0 ? "text-lime-300" : "text-white"}`}>{rupees(unallocated)}</span>
       </div>
       <p className="text-sm text-neutral-400">Anything left unallocated stays as cash in hand.</p>
+      {/* Tester feedback: players wanted a starting point. A common rule of thumb, not a rule of the game. */}
+      <p className="mt-1 text-sm text-neutral-300">Tip: a common split is about half on needs, under a third on wants, the rest to savings and debt.</p>
 
       <div className="mt-4 flex-1 space-y-3">
         {JARS.map(({ key, name, hint, Icon }) => {
