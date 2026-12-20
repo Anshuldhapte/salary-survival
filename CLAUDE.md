@@ -40,7 +40,7 @@ The engine scales event costs by up to ±20% based on the score.
 
 ## Stack
 - Next.js (App Router), TypeScript and Tailwind, deployed on Vercel.
-- AI calls go through one server route, so the provider (behind Mesa's key) can be swapped in one file.
+- AI calls go through `lib/ai/provider.ts` only: Claude with `ANTHROPIC_API_KEY`, or Google Gemini (free tier) with `GEMINI_API_KEY`.
 - RAG: 10 tagged JSON entries (`data/library.json`), searched by tag on the server. About 60 is the plan.
 - Storage: browser storage for progress; PostHog for anonymous event logs (`lib/analytics.ts`, off without a key).
 

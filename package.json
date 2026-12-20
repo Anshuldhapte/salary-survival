@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
+    "@google/genai": "^3.12.0",
     "@vercel/analytics": "^2.0.1",
     "howler": "^2.2.4",
     "lucide-react": "^1.92.0",

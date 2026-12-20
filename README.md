@@ -49,6 +49,7 @@ Copy `.env.example` to `.env.local`. With nothing set, the game runs on hand-wri
 | --- | --- |
 | `ANTHROPIC_API_KEY` | Turns on the AI Director and coach (server only) |
 | `AI_MODEL` | Which model writes (default `claude-opus-5-5`) |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Use Google Gemini instead (free tier); only when there is no Anthropic key |
 | `NEXT_PUBLIC_FEEDBACK_URL` | A feedback form link shown at the end of a level |
 | `NEXT_PUBLIC_CLARITY_ID`, `NEXT_PUBLIC_POSTHOG_KEY` | Play-test analytics |
 

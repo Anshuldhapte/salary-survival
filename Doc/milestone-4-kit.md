@@ -4,7 +4,10 @@ Due Sun 20 Dec. Two things to hand in: a Loom of the AI agents, and feedback fro
 
 ## Order of work (today and tomorrow)
 
-1. **Get an AI key** and put it in `.env.local` as `ANTHROPIC_API_KEY=...` (and in Vercel later). Without it the agents never appear.
+1. **Get an AI key.** Without one the agents never appear. Either works; the game picks whichever is set:
+   - **Free: Google Gemini.** Go to aistudio.google.com, sign in, click **Get API key → Create API key**, copy it. Put `GEMINI_API_KEY=...` in `.env.local`. Note: on the free tier, Google may use the prompts to improve its products (they're game text only, no personal data).
+   - **Paid: Claude.** console.anthropic.com → Billing → API Keys. Put `ANTHROPIC_API_KEY=...` in `.env.local`. About $2–3 for all the testing.
+   - Add the same name and key in **Vercel → Settings → Environment Variables** (tick Sensitive), then **Deployments → ⋯ → Redeploy**.
 2. **Check the AI works:** `npm run dev`, play to month 2, and look for cards you have never seen before. Then run `npx tsx scripts/sample-ai.ts` and read the review sheet it writes.
 3. **Put the game online** (GitHub + Vercel, steps in `DEPLOY.md`), with the key and the feedback form link set in Vercel.
 4. **Send the link to 10 people who have not played before**, and ask each to fill the form.
@@ -29,7 +32,7 @@ Record the browser in a phone-sized window (390 px wide), with your face in the 
 
 ## Feedback form (Google Forms, about 2 minutes to fill)
 
-Create it at forms.google.com and turn off "Collect email addresses". Then add the form link in Vercel as `NEXT_PUBLIC_FEEDBACK_URL`, so the game's end screen shows a feedback button.
+**Fastest:** `scripts/make-feedback-form.gs` builds this whole form and a responses sheet for you (open script.google.com → New project → paste → Run; instructions are at the top of the file). Or create it by hand at forms.google.com with "Collect email addresses" off. Then add the form link in Vercel as `NEXT_PUBLIC_FEEDBACK_URL`, so the game's end screen shows a feedback button.
 
 1. Your first name (short answer)
 2. Had you played Salary Survival before today? (Yes / No) *keeps the 10 "new"*

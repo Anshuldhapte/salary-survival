@@ -1,6 +1,6 @@
 // The human review gate (component map, "Team" row). Run with:  npx tsx scripts/sample-ai.ts
 // Writes a batch of real AI cards and coach lines into a review sheet, so the team can read
-// them and approve the prompt BEFORE it goes live. Needs ANTHROPIC_API_KEY in .env.local.
+// them and approve the prompt BEFORE it goes live. Needs ANTHROPIC_API_KEY or GEMINI_API_KEY in .env.local.
 //
 // It uses the same prompts, the same provider file and the same checks as the live routes,
 // so what the team reads is what a player would get.
@@ -63,14 +63,13 @@ async function main() {
   }
   // Approval belongs to one exact prompt and model: change either and the sheet is out of date.
   if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-  const model = process.env.AI_MODEL || "default model";
+  // Loaded after .env.local, because the provider reads its settings when it loads.
+  const { aiEnabled, aiModel, askJson } = await import("../lib/ai/provider");
+  const model = aiEnabled() ? aiModel() : "no AI key";
   const version = createHash("sha256").update(DIRECTOR_SYSTEM + COACH_SYSTEM + model).digest("hex").slice(0, 8);
   const file = `Doc/prompt-review-${version}.md`;
   if (dry) return console.log(`PASS  all ${players.length} test players hit their weak spot. Prompt version ${version}.`);
-
-  // Loaded after .env.local, because the provider reads its settings when it loads.
-  const { aiEnabled, askJson } = await import("../lib/ai/provider");
-  if (!aiEnabled()) throw new Error("No ANTHROPIC_API_KEY in .env.local, so the AI can't write samples.");
+  if (!aiEnabled()) throw new Error("No ANTHROPIC_API_KEY or GEMINI_API_KEY in .env.local, so the AI can't write samples.");
   if (existsSync(file)) throw new Error(`${file} already exists. Delete it first if you want a new batch.`);
 
   const rows: string[] = [];
