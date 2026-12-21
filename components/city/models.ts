@@ -26,7 +26,39 @@ export type ModelName = (typeof MODELS)[number];
 const HEIGHT = 1.75;
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const cache = new Map<ModelName, Promise<{ gltf: GLTF; scale: number }>>();
+/** How fast a clip carries the body, in metres a second at HEIGHT (its "natural" pace). */
+export type Gait = { walk: number; run: number };
+const cache = new Map<ModelName, Promise<{ gltf: GLTF; scale: number; gait: Gait }>>();
+
+/**
+ * Measures the walk and run clips: how far a foot travels front to back each step,
+ * two steps a cycle. Playing a clip at exactly this speed keeps the feet planted
+ * (no sliding), which is most of what makes a walk look real.
+ */
+function measureGait(gltf: GLTF, scale: number): Gait {
+  const root = cloneSkinned(gltf.scene);
+  const foot = root.getObjectByName("FootL");
+  const mixer = new THREE.AnimationMixer(root);
+  const pace = (name: string, fallback: number) => {
+    const clip = gltf.animations.find((c) => c.name === name);
+    if (!clip || !foot) return fallback;
+    mixer.stopAllAction();
+    mixer.clipAction(clip).reset().play();
+    const v = new THREE.Vector3();
+    let min = Infinity;
+    let max = -Infinity;
+    for (let i = 0; i <= 60; i++) {
+      mixer.setTime((clip.duration * i) / 60);
+      root.updateMatrixWorld(true);
+      foot.getWorldPosition(v);
+      min = Math.min(min, v.z);
+      max = Math.max(max, v.z);
+    }
+    const speed = ((max - min) * 2 * scale) / clip.duration;
+    return speed > 0.3 ? speed : fallback;
+  };
+  return { walk: pace("Walk", 1.3), run: pace("Run", 2.5) };
+}
 
 /** Loads a model once; later calls get the same promise. */
 function load(name: ModelName) {
@@ -36,7 +68,8 @@ function load(name: ModelName) {
       // Measure the model once, so every copy can be scaled to a real human height.
       gltf.scene.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(gltf.scene, true);
-      return { gltf, scale: HEIGHT / Math.max(0.01, box.max.y - box.min.y) };
+      const scale = HEIGHT / Math.max(0.01, box.max.y - box.min.y);
+      return { gltf, scale, gait: measureGait(gltf, scale) };
     });
     cache.set(name, p);
   }
@@ -48,6 +81,7 @@ export type Human = {
   mixer: THREE.AnimationMixer;
   actions: Record<string, THREE.AnimationAction>;
   head: THREE.Object3D | undefined; // for sunglasses
+  gait: Gait; // the natural speed of its walk and run clips
 };
 
 /**
@@ -55,7 +89,7 @@ export type Human = {
  * (skin tone, sneakers) doesn't change everyone else.
  */
 export async function makeHuman(name: ModelName, skin: number): Promise<Human> {
-  const { gltf, scale } = await load(name);
+  const { gltf, scale, gait } = await load(name);
   const root = cloneSkinned(gltf.scene);
   root.scale.setScalar(scale);
   root.traverse((o) => {
@@ -75,7 +109,7 @@ export async function makeHuman(name: ModelName, skin: number): Promise<Human> {
   const mixer = new THREE.AnimationMixer(root);
   const actions: Record<string, THREE.AnimationAction> = {};
   for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
-  return { root, mixer, actions, head: root.getObjectByName("Head") };
+  return { root, mixer, actions, head: root.getObjectByName("Head"), gait };
 }
 
 /** Starts loading every model in the background, so they're ready when the city needs them. */

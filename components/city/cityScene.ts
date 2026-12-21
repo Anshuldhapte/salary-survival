@@ -296,6 +296,12 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
   timer.connect(document);
   let walkTime = 0;
   let lastStep = 0;
+  // Movement feel: speed eases up and down, and the body turns towards where it's going,
+  // instead of jumping to full speed and snapping round.
+  let speed = 0; // metres a second, right now
+  let heading = player.rotation.y; // where the body faces (radians)
+  const lastDir = { x: 0, z: 1 }; // keeps the slow-down gliding the way you were going
+  let walked = 0; // metres walked, for footsteps
 
   // ---- Time of day and weather (story idea 6 and 1) ----
   // "want" is where the sky is heading; "now" eases towards it so changes feel gradual.
@@ -376,7 +382,19 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
       else w = { x: dx / d, z: dz / d };
     }
     tapMarker.visible = route.length > 0;
-    const moving = !paused && w !== null;
+    const wantMove = !paused && w !== null;
+    // How fast you want to go: the stick's tilt (a little = walk, all the way = jog);
+    // a tap-walk goes at full pace.
+    const C = SETTINGS.city;
+    const wantSpeed = wantMove ? C.walkSpeed * (len > 0.05 ? Math.min(1, len) : 1) : 0;
+    const rate = wantSpeed > speed ? C.speedUp : C.slowDown;
+    speed += (wantSpeed - speed) * (1 - Math.exp(-rate * dt));
+    if (speed < 0.05 && !wantMove) speed = 0;
+    if (wantMove) {
+      lastDir.x = w!.x;
+      lastDir.z = w!.z;
+    }
+    const moving = speed > 0;
     if (!moving) {
       // Standing still: a car that rolls into you still nudges you aside, never through you.
       const held = moveWithCollisions(player.position.x, player.position.z, 0, 0, traffic.solids());
@@ -386,30 +404,38 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
 
     if (moving) {
       // "Up" on the stick walks away from the camera, whichever way it faces.
-      const dir = w!;
-      const step = SETTINGS.city.walkSpeed * dt;
+      const dir = lastDir;
+      const step = speed * dt;
       const next = moveWithCollisions(player.position.x, player.position.z, dir.x * step, dir.z * step, traffic.solids());
       // Barely moved this frame while tap-walking = blocked; give up after a moment.
       stuckFor = Math.hypot(next.x - player.position.x, next.z - player.position.z) < step * 0.3 ? stuckFor + dt : 0;
       player.position.x = next.x;
       player.position.z = next.z;
-      player.rotation.y = Math.atan2(dir.x, dir.z); // face where you walk
+      // Turn towards where you walk, quickly but not instantly (the short way round).
+      const target = Math.atan2(dir.x, dir.z);
+      const diff = Math.atan2(Math.sin(target - heading), Math.cos(target - heading));
+      heading += diff * (1 - Math.exp(-C.turnRate * dt));
+      player.rotation.y = heading;
       walkTime += dt;
-      // A footstep each time a leg finishes its swing (twice per cycle).
-      const footstep = Math.floor((walkTime * 10) / Math.PI);
+      walked += step;
+      // A footstep every step's length walked (longer steps when running).
+      const footstep = Math.floor(walked / (0.7 + speed * 0.08));
       if (footstep !== lastStep) {
         lastStep = footstep;
         onStep?.();
       }
     }
-    // Arms and legs swing while walking, plus a little bounce (both off with reduced motion).
-    you.walk(walkTime * 10, moving && !reduceMotion ? 1 : 0);
+    // The model blends idle, walk and run by speed, with its feet planted. The block
+    // figure (shown while the model loads) swings its limbs instead.
+    if (you.animated()) you.move(speed);
+    else you.walk(walkTime * 10, moving && !reduceMotion ? 1 : 0);
     you.tick(dt);
     for (const l of locals) {
       l.person.walk(0, 0); // stand: plays the idle animation
       l.person.tick(dt);
     }
-    player.position.y = moving && !reduceMotion ? Math.abs(Math.sin(walkTime * 10)) * 0.08 : 0;
+    // A small bounce only for the block figure; the real model's gait already has one.
+    player.position.y = moving && !reduceMotion && !you.animated() ? Math.abs(Math.sin(walkTime * 10)) * 0.08 : 0;
 
     traffic.update(dt, t, player.position, !reduceMotion);
 

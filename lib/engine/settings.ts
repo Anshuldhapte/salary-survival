@@ -131,7 +131,10 @@ export const SETTINGS = {
 
   // ---- 3D city (how walking feels; no money here) ----
   city: {
-    walkSpeed: 6, // metres per second at full joystick
+    walkSpeed: 4.2, // metres per second at full joystick: a jog (the run clip's pace); a light tilt walks
+    speedUp: 7, // how quickly you reach that speed (higher = snappier)
+    slowDown: 10, // how quickly you stop when you let go
+    turnRate: 14, // how quickly the body turns to face where it walks
     reachRadius: 1.8, // how close you must walk to a person or door to meet them
     phoneRingSeconds: 4, // Mom's call rings this long after you step into the city
   },
