@@ -58,7 +58,7 @@ export async function askJson(
 }
 
 async function askClaude(system: string, user: string, schema: Record<string, unknown>, timeoutMs: number) {
-  claude ??= new Anthropic({ timeout: SETTINGS.director.timeoutMs, maxRetries: 1 });
+  claude ??= new Anthropic({ timeout: SETTINGS.director.timeoutMs, maxRetries: 0 }); // the route retries once itself; SDK retries would outlast the browser
   const response = await claude.beta.messages.create(
     {
       model: aiModel(),

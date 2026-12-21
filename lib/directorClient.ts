@@ -22,7 +22,7 @@ export async function fetchDirectorCards(state: GameState, month: number, known:
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ month, state, past: pastChoices(state, known) }),
-      signal: AbortSignal.timeout(SETTINGS.director.timeoutMs * 2), // the server may retry once
+      signal: AbortSignal.timeout(SETTINGS.director.timeoutMs * 2 + 2_000), // two tries on the server, plus the trip
     });
     if (!res.ok) return null;
     const data = (await res.json()) as { cards: unknown };

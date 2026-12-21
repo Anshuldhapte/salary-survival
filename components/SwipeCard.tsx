@@ -244,7 +244,7 @@ export default function SwipeCard({
         >
           {card.accept.label} →
           <span className="block text-sm font-semibold text-neutral-700">
-            {costText(card.accept.money)}
+            {card.accept.saves ? `${rupees(-card.accept.money)} to savings` : costText(card.accept.money)}
           </span>
         </button>
       </div>

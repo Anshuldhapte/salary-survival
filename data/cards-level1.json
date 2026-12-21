@@ -104,7 +104,8 @@
     "accept": {
       "label": "Fine, open it",
       "money": -5000,
-      "happiness": 2
+      "happiness": 2,
+      "saves": true
     },
     "decline": {
       "label": "Later, Ma",

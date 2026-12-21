@@ -87,7 +87,9 @@ export function applyCard(state: GameState, card: Card, accepted: boolean, timed
   const effect = accepted ? card.accept : card.decline;
   let s = { ...state, monthChoices: [...state.monthChoices, { cardId: card.id, accepted, timedOut }] };
   s.happiness = clampHappiness(s.happiness + effect.happiness);
-  s = effect.money >= 0 ? { ...s, cash: s.cash + effect.money } : spendFun(s, -effect.money);
+  if (effect.money >= 0) s = { ...s, cash: s.cash + effect.money };
+  else if (effect.saves) s = save(s, -effect.money);
+  else s = spendFun(s, -effect.money);
   return s;
 }
 
@@ -98,6 +100,16 @@ export function applyCard(state: GameState, card: Card, accepted: boolean, timed
 function spendFun(state: GameState, amount: number): GameState {
   const over = Math.max(0, amount - state.wantsLeft);
   return { ...spend(state, amount), monthOverspent: state.monthOverspent + over };
+}
+
+/**
+ * Moving money into savings (e.g. Mom's FD): it leaves Wants or cash and lands in the
+ * emergency fund. Not spending, so it never counts as overspent; if there isn't enough
+ * money in hand, the rest is borrowed like any other payment.
+ */
+function save(state: GameState, amount: number): GameState {
+  const paid = spend(state, amount);
+  return { ...paid, emergencyFund: paid.emergencyFund + amount };
 }
 
 /** The ShopKart sale: one impulse buy, a small mood lift, paid like any fun spend. */

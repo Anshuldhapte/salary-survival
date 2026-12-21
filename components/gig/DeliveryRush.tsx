@@ -31,6 +31,7 @@ export default function DeliveryRush({ seed, runsLeft, reduceMotion, onDone, onC
   const [best, setBest] = useState<{ previousBest: number | null; isNewBest: boolean } | null>(null);
   const [popup, setPopup] = useState<{ text: string; key: number; tone: "good" | "bad" | "info" } | null>(null);
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false); // the 3D ride has loaded; Start waits for it
 
   // Build the ride behind the intro card, so it's ready the moment you tap Start.
   useEffect(() => {
@@ -64,6 +65,7 @@ export default function DeliveryRush({ seed, runsLeft, reduceMotion, onDone, onC
             setPhase("result");
           },
         });
+        setReady(true);
       })
       .catch(() => setFailed(true));
     return () => {
@@ -160,14 +162,14 @@ export default function DeliveryRush({ seed, runsLeft, reduceMotion, onDone, onC
             </p>
             <button
               autoFocus
-              disabled={failed}
+              disabled={failed || !ready}
               onClick={() => {
                 setCount(3);
                 setPhase("countdown");
               }}
               className="mt-4 min-h-14 w-full rounded-2xl bg-orange-500 text-lg font-bold text-white disabled:opacity-40"
             >
-              {failed ? "Can't load the ride on this phone" : "Start riding"}
+              {failed ? "Can't load the ride on this phone" : ready ? "Start riding" : "Loading the ride…"}
             </button>
             <button onClick={onCancel} className="mt-2 min-h-12 w-full rounded-2xl text-neutral-300">
               Not now

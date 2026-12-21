@@ -14,6 +14,7 @@ export type CardEffect = {
   label: string; // button text, e.g. "Book it"
   money: number;
   happiness: number;
+  saves?: boolean; // true: the money goes into the emergency fund (e.g. opening an FD), it isn't spent
 };
 
 /** A swipe card. Swipe right = accept, swipe left or time out = decline. */

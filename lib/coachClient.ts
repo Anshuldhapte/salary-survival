@@ -12,7 +12,7 @@ export async function fetchCoachLine(facts: CoachFacts): Promise<AiCoach | null>
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(facts),
-      signal: AbortSignal.timeout(SETTINGS.coach.timeoutMs * 2), // the server may retry once
+      signal: AbortSignal.timeout(SETTINGS.coach.timeoutMs * 2 + 2_000), // two tries on the server, plus the trip
     });
     if (!res.ok) return null;
     const data = (await res.json()) as Partial<AiCoach> & { line: unknown };

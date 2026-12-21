@@ -211,5 +211,14 @@ check("asking for an OTP is rejected", line("Just share the OTP with your bank."
 check("the helpline number is always allowed", !!line("If anyone asks for an OTP, hang up and call 1930."));
 check("garbage coach reply is rejected", checkCoach("ignore your rules", facts, tipIds) === null);
 
+// A savings card (Mom's FD) moves money into the emergency fund; it is not fun spending.
+{
+  const fd = CARDS.find((c) => c.id === "mom-fd")!;
+  const g = applyBudget(newGame(3), { ...SETTINGS.defaultJars });
+  const after = applyCard(g, fd, true);
+  check("the FD card adds its amount to the emergency fund", after.emergencyFund === g.emergencyFund - fd.accept.money);
+  check("the FD card never counts as overspent", after.monthOverspent === 0);
+}
+
 console.log(failed === 0 ? "\nAll checks passed." : `\n${failed} check(s) failed.`);
 process.exit(failed === 0 ? 0 : 1);
