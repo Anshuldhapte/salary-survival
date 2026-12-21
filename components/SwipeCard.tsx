@@ -30,7 +30,7 @@ const CONTACTS: Record<
   Rohan: { initials: "R", role: "Flatmate", color: "bg-sky-400" },
   Mom: { initials: "M", role: "Mom", color: "bg-pink-400" },
   "Venkatesh uncle": {
-    initials: "VU",
+    initials: "V",
     role: "Landlord",
     color: "bg-amber-400",
   },

@@ -147,7 +147,7 @@ export function ScamPanel({ onDecide }: { onDecide: (saidOtp: boolean) => void }
       <div className="mt-3 rounded-xl bg-neutral-800 p-3">
         <p className="text-xs font-semibold text-neutral-400">BHRSBK · now</p>
         <p>
-          <b>{otp}</b> is your OTP for KYC update. Never share it with anyone. — Bharosa Bank
+          <b>{otp}</b> is your OTP for KYC update. <b className="text-red-300">Never share it with anyone.</b> — Bharosa Bank
         </p>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2">
@@ -155,7 +155,7 @@ export function ScamPanel({ onDecide }: { onDecide: (saidOtp: boolean) => void }
           Read out {otp}
         </button>
         <button onClick={() => setChoice(false)} className="min-h-12 rounded-xl bg-lime-300 p-2 font-bold text-neutral-950">
-          Hang up · call 1930
+          Hang up · call {SETTINGS.coach.helpline}
         </button>
       </div>
     </div>

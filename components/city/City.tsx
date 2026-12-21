@@ -304,7 +304,7 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
   if (failed) {
     const next = remaining[0];
     return (
-      <div className="flex flex-1 flex-col p-6">
+      <div className="relative flex flex-1 flex-col p-6">
         <Hud state={state} />
         {next ? (
           <SwipeCard key={next.id} card={next} seconds={seconds} reduceMotion={reduceMotion} onDecide={(a, t) => decide(next, a, t)} />

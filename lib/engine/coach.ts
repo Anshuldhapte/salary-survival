@@ -12,7 +12,7 @@ export function coachLine(state: GameState, report: MonthReport): string {
   if (report.strikes.includes("missed-emi"))
     return "Strike. You skipped the minimum due. Your credit score just took that personally.";
   if (report.strikes.includes("scam"))
-    return "Strike. No bank asks for an OTP. Ever. If it happens for real, call 1930.";
+    return `Strike. No bank asks for an OTP. Ever. If it happens for real, call ${SETTINGS.coach.helpline}.`;
   if (report.strikes.includes("burnout"))
     return "Strike. You burned out. Saying no to everything isn't a strategy either.";
   if (report.borrowed > 0)

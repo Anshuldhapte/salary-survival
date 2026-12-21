@@ -411,6 +411,9 @@ export function createRide(canvas: HTMLCanvasElement, seed: number, reduceMotion
           ev.onMagnet();
         } else if (th.kind === "gate") {
           th.done = true;
+          // Hide it once delivered: the camera rides behind you, so the gate would
+          // otherwise sweep across the whole screen as you pass it.
+          th.obj.visible = false;
           deliveries++;
           ev.onDeliver();
         } else if (SHAPE[th.kind].jumpable && y > 0.35) {
