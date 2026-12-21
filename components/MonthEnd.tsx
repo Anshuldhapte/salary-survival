@@ -102,6 +102,9 @@ export default function MonthEnd({ state, report, aiCoach, reduceMotion, onNext 
       {report.strikes.length > 0 && (
         <p role="alert" className="mt-2 text-center font-semibold text-red-300">
           New strike: {report.strikes.map((s) => STRIKE_WORDS[s]).join(", ")}
+          <span className="block text-sm font-normal text-neutral-400">
+            A strike costs no points by itself, but {SETTINGS.maxStrikes} strikes end the run.
+          </span>
         </p>
       )}
 

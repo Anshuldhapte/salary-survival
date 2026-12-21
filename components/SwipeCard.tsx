@@ -182,7 +182,7 @@ export default function SwipeCard({
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
         onContextMenu={(e) => e.preventDefault()} // a long press must not open the phone's menu
-        className={`${reduceMotion ? "" : "card-in"} mt-2 flex flex-1 cursor-grab touch-none select-none flex-col justify-center rounded-3xl bg-neutral-900 p-6 shadow-lg`}
+        className={`${reduceMotion ? "" : "card-in"} mt-2 flex flex-1 cursor-grab touch-none select-none flex-col justify-center rounded-3xl bg-neutral-900 p-6 shadow-lg [@media(max-height:500px)]:p-3`}
         style={{
           transform: `translate3d(${x}px, 0, 0) rotate(${x / 20}deg)`,
           willChange: "transform",
@@ -211,12 +211,13 @@ export default function SwipeCard({
             </span>
           </span>
         </div>
-        <p className="mt-2 text-2xl font-bold leading-snug">{card.text}</p>
+        {/* Phones held sideways are short: smaller text keeps the buttons on screen. */}
+        <p className="mt-2 text-2xl font-bold leading-snug [@media(max-height:500px)]:text-lg">{card.text}</p>
 
         {/* Hints that appear while dragging (icon + colour + words) */}
         <p
           aria-hidden={Math.abs(dragX) <= 30}
-          className={`mt-6 text-center font-bold ${dragX > 30 ? "text-lime-300" : dragX < -30 ? "text-red-400" : "text-transparent"}`}
+          className={`mt-6 text-center font-bold [@media(max-height:500px)]:mt-1 ${dragX > 30 ? "text-lime-300" : dragX < -30 ? "text-red-400" : "text-transparent"}`}
         >
           {dragX > 30
             ? `✓ ${card.accept.label}`
@@ -227,7 +228,7 @@ export default function SwipeCard({
       </div>
 
       {/* Buttons: same as swiping */}
-      <div className="mt-4 grid grid-cols-2 gap-3">
+      <div className="mt-4 grid grid-cols-2 gap-3 [@media(max-height:500px)]:mt-2">
         <button
           onClick={() => decide(false)}
           className="min-h-14 rounded-2xl bg-neutral-900 p-2 font-bold ring-2 ring-neutral-700 active:scale-[0.98]"

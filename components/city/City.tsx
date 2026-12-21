@@ -470,8 +470,8 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
 
       {/* The card, when you've met someone */}
       {openCard && (
-        <div className="absolute inset-0 flex flex-col bg-black/40 p-4 pt-24">
-          <div className="flex flex-1 flex-col rounded-3xl bg-neutral-950 p-4">
+        <div className="absolute inset-0 flex flex-col bg-black/40 p-4 pt-24 [@media(max-height:500px)]:pt-14 [@media(max-height:500px)]:pb-2">
+          <div className="flex flex-1 flex-col rounded-3xl bg-neutral-950 p-4 [@media(max-height:500px)]:p-2">
             {memory && (
               <p className="mb-2 rounded-xl bg-amber-300/10 p-2 text-sm text-amber-200">
                 <b>{openCard.character}:</b> &ldquo;{memory}&rdquo;
