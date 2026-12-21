@@ -4,11 +4,18 @@
 
 import { useEffect, useState } from "react";
 import { SETTINGS } from "@/lib/engine/settings";
-import type { GameState, MonthReport } from "@/lib/engine/types";
+import type { GameState, MonthReport, StrikeReason } from "@/lib/engine/types";
 import { rupees } from "@/lib/format";
 import type { AiCoach } from "@/lib/coachClient";
 import { goalMet } from "@/lib/engine/story";
 import { useFocusNoScroll } from "@/lib/useFocusNoScroll";
+
+// Each strike in plain words.
+const STRIKE_WORDS: Record<StrikeReason, string> = {
+  "missed-emi": "EMI below the minimum due",
+  burnout: "burnout (mood hit 0)",
+  scam: "read out the OTP",
+};
 
 // aiCoach: the AI's line, once it arrives (null until then, or if the AI is off).
 type Props = { state: GameState; report: MonthReport; aiCoach: AiCoach | null; reduceMotion: boolean; onNext: () => void };
@@ -90,6 +97,13 @@ export default function MonthEnd({ state, report, aiCoach, reduceMotion, onNext 
           <span key={i} className={`h-3 w-8 rounded-full ${i < state.strikes ? "bg-red-500" : "bg-neutral-800"}`} />
         ))}
       </div>
+
+      {/* Name this month's strikes, so the bar filling up is never a mystery. */}
+      {report.strikes.length > 0 && (
+        <p role="alert" className="mt-2 text-center font-semibold text-red-300">
+          New strike: {report.strikes.map((s) => STRIKE_WORDS[s]).join(", ")}
+        </p>
+      )}
 
       {/* Coach line: the rule-based line at once; the AI's line replaces it when it arrives. */}
       <div className="mt-4 rounded-2xl border-l-4 border-cyan-300 bg-neutral-900 p-4" aria-live="polite">
