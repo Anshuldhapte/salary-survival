@@ -4,7 +4,7 @@
 import { rupees } from "@/lib/format";
 import { Settings } from "lucide-react";
 import { SETTINGS } from "@/lib/engine/settings";
-import Logo from "./Logo";
+import { LogoMark } from "./Logo";
 import { useEffect, useRef } from "react";
 
 type Props = {
@@ -33,7 +33,7 @@ export default function Welcome({ bestScore, savedMonth, onStart, onContinue, on
           </button>
         </div>
         <div className="mt-4 flex items-center gap-3">
-          <Logo size={64} className="shrink-0 drop-shadow-[0_8px_20px_rgba(251,191,36,0.4)]" />
+          <LogoMark size={72} className="shrink-0" />
           <h1 className="text-[2.6rem] font-black leading-[0.95]">
             <span className="bg-gradient-to-r from-amber-200 to-orange-400 bg-clip-text text-transparent">Salary</span>{" "}
             <span className="bg-gradient-to-r from-lime-200 to-emerald-300 bg-clip-text text-transparent">Survival</span>

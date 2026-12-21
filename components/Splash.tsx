@@ -20,20 +20,23 @@ export default function Splash({ onDone }: { onDone: () => void }) {
       aria-label="Salary Survival. Tap to start."
       className="splash relative flex flex-1 flex-col items-center justify-center overflow-hidden p-8 text-center"
     >
-      {/* Floating coins in the background, purely decorative */}
-      <span aria-hidden className="float-coin left-[12%] top-[18%] text-4xl">🪙</span>
-      <span aria-hidden className="float-coin right-[14%] top-[30%] text-3xl [animation-delay:0.6s]">💸</span>
-      <span aria-hidden className="float-coin bottom-[22%] left-[18%] text-3xl [animation-delay:1.1s]">🪔</span>
-      <span aria-hidden className="float-coin bottom-[30%] right-[16%] text-4xl [animation-delay:0.3s]">📱</span>
+      {/* Twinkling sparkles in the background, purely decorative */}
+      {[
+        ["left-[12%] top-[16%]", "#bef264", 22, "0s"],
+        ["right-[12%] top-[24%]", "#f9a8d4", 16, "0.7s"],
+        ["left-[16%] bottom-[24%]", "#fde68a", 18, "1.2s"],
+        ["right-[18%] bottom-[30%]", "#a5f3fc", 24, "0.4s"],
+        ["left-[44%] top-[8%]", "#fff", 12, "1.6s"],
+      ].map(([pos, color, size, delay]) => (
+        <svg key={pos as string} aria-hidden viewBox="0 0 24 24" width={size as number} height={size as number} className={`float-coin ${pos}`} style={{ animationDelay: delay as string }}>
+          <path d="M12 0l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill={color as string} />
+        </svg>
+      ))}
 
+      <h1 className="sr-only">Salary Survival</h1>
       <div className="logo-pop">
-        <Logo size={128} className="drop-shadow-[0_12px_30px_rgba(251,191,36,0.45)]" />
+        <Logo width={300} className="drop-shadow-[0_16px_30px_rgba(10,4,40,0.6)]" />
       </div>
-      <h1 className="title-rise mt-6 text-5xl font-black leading-[0.95]">
-        <span className="bg-gradient-to-r from-amber-200 via-amber-300 to-orange-400 bg-clip-text text-transparent">Salary</span>
-        <br />
-        <span className="bg-gradient-to-r from-lime-200 to-emerald-300 bg-clip-text text-transparent">Survival</span>
-      </h1>
       <p className="title-rise mt-4 text-base font-semibold text-neutral-200 [animation-delay:0.15s]">Your first year of salary. Don&apos;t go broke.</p>
 
       <div className="mt-10 h-2 w-48 overflow-hidden rounded-full bg-white/15" aria-hidden>
