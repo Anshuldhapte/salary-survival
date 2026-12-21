@@ -8,6 +8,7 @@ import { budgetProblem, jarTotal } from "@/lib/engine/month";
 import type { Jars } from "@/lib/engine/types";
 import { CreditCard, House, PartyPopper, ShieldCheck, TrendingUp, type LucideIcon } from "lucide-react";
 import { rupees } from "@/lib/format";
+import { useFocusNoScroll } from "@/lib/useFocusNoScroll";
 
 type Props = { month: number; salary: number; startJars: Jars; minimumDue: number; onDone: (jars: Jars) => void };
 
@@ -21,6 +22,7 @@ const JARS: { key: keyof Jars; name: string; hint: string; Icon: LucideIcon }[] 
 ];
 
 export default function Budget({ month, salary, startJars, minimumDue, onDone }: Props) {
+  const focusRef = useFocusNoScroll<HTMLButtonElement>(); // focus the main button without jumping to it
   const [jars, setJars] = useState<Jars>(startJars);
   const unallocated = salary - jarTotal(jars);
   const problem = budgetProblem(jars);
@@ -85,7 +87,7 @@ export default function Budget({ month, salary, startJars, minimumDue, onDone }:
 
       {problem && <p className="mt-3 text-center font-semibold text-red-400">{problem}</p>}
       <button
-        autoFocus
+        ref={focusRef}
         onClick={() => onDone(jars)}
         disabled={problem !== null}
         className="mt-3 mb-4 h-14 w-full rounded-2xl bg-lime-300 text-lg font-bold text-neutral-950 active:scale-[0.98] disabled:opacity-40"

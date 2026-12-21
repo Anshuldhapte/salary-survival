@@ -6,6 +6,7 @@ import { SETTINGS } from "@/lib/engine/settings";
 import type { GameState } from "@/lib/engine/types";
 import { rupees } from "@/lib/format";
 import { track } from "@/lib/analytics";
+import { useFocusNoScroll } from "@/lib/useFocusNoScroll";
 
 // A Google Form (or any form) link for play-testers. Set it in .env.local / Vercel.
 // Our playtest form (public link, not a secret); an env var can point it elsewhere.
@@ -15,6 +16,7 @@ const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || "https://docs.googl
 type Props = { state: GameState; score: number; tripCost: number; bestScore: number | null; isNewBest: boolean; onRestart: () => void };
 
 export default function LevelEnd({ state, score, tripCost, bestScore, isNewBest, onRestart }: Props) {
+  const focusRef = useFocusNoScroll<HTMLButtonElement>(); // focus the main button without jumping to it
   const won = state.status === "level-complete";
   const stars = starsFor(score);
   const momCame = state.history.some((h) => h.cardId === SETTINGS.story.tripId);
@@ -82,7 +84,7 @@ export default function LevelEnd({ state, score, tripCost, bestScore, isNewBest,
           Tell us what you thought (1 min)
         </a>
       )}
-      <button autoFocus onClick={onRestart} className="mb-4 h-14 w-full rounded-2xl bg-lime-300 text-lg font-bold text-neutral-950 active:scale-[0.98]">
+      <button ref={focusRef} onClick={onRestart} className="mb-4 h-14 w-full rounded-2xl bg-lime-300 text-lg font-bold text-neutral-950 active:scale-[0.98]">
         Play again
       </button>
     </div>

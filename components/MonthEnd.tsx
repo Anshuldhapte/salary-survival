@@ -8,6 +8,7 @@ import type { GameState, MonthReport } from "@/lib/engine/types";
 import { rupees } from "@/lib/format";
 import type { AiCoach } from "@/lib/coachClient";
 import { goalMet } from "@/lib/engine/story";
+import { useFocusNoScroll } from "@/lib/useFocusNoScroll";
 
 // aiCoach: the AI's line, once it arrives (null until then, or if the AI is off).
 type Props = { state: GameState; report: MonthReport; aiCoach: AiCoach | null; reduceMotion: boolean; onNext: () => void };
@@ -32,6 +33,7 @@ function useCountUp(from: number, to: number, ms: number, skip: boolean): number
 }
 
 export default function MonthEnd({ state, report, aiCoach, reduceMotion, onNext }: Props) {
+  const focusRef = useFocusNoScroll<HTMLButtonElement>(); // focus the main button without jumping to it
   const [showTip, setShowTip] = useState(false);
   const shownScore = useCountUp(report.scoreBefore, report.scoreAfter, 900, reduceMotion);
   const money = state.cash + state.emergencyFund + state.investments;
@@ -118,7 +120,7 @@ export default function MonthEnd({ state, report, aiCoach, reduceMotion, onNext 
       </div>
 
       <div className="flex-1" />
-      <button onClick={onNext} autoFocus className="mt-4 mb-4 h-14 w-full rounded-2xl bg-lime-300 text-lg font-bold text-neutral-950 active:scale-[0.98]">
+      <button onClick={onNext} ref={focusRef} className="mt-4 mb-4 h-14 w-full rounded-2xl bg-lime-300 text-lg font-bold text-neutral-950 active:scale-[0.98]">
         {finished ? "See results" : "Next month"}
       </button>
     </div>

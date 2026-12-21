@@ -344,7 +344,8 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
           </button>
         </div>
 
-        <div className="pointer-events-auto rounded-xl bg-neutral-950/70 text-white shadow backdrop-blur">
+        {/* Hidden while a card or panel is open, so a stray tap can't walk you off mid-decision. */}
+        <div className={`pointer-events-auto rounded-xl bg-neutral-950/70 text-white shadow backdrop-blur ${busy || gigOffer ? "hidden" : ""}`}>
           <div className="flex items-center gap-1">
             <button
               onClick={() => setTasksOpen(!tasksOpen)}
