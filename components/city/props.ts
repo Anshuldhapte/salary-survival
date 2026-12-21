@@ -333,6 +333,13 @@ export function makeTextSprite(text: string, accent = "", height = 0.8) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+  // A sign right in front of the camera would fill the whole screen (it draws over
+  // everything), so it fades out when the camera is closer than about 4 m.
+  const at = new THREE.Vector3();
+  sprite.onBeforeRender = (_r, _s, camera) => {
+    const d = camera.position.distanceTo(sprite.getWorldPosition(at));
+    sprite.material.opacity = Math.min(1, Math.max(0, (d - 2.5) / 2));
+  };
   sprite.renderOrder = 10; // always drawn on top, so labels are never hidden by buildings
   sprite.scale.set((w / H) * height, height, 1);
   return sprite;

@@ -80,6 +80,7 @@ const GIG_TARGET = "gig";
 let lastView: View = "third";
 const VIEWS: View[] = ["third", "first", "map"];
 const VIEW_NAMES: Record<View, string> = { third: "3rd person", first: "1st person", map: "Map" };
+const VIEW_SHORT: Record<View, string> = { third: "3rd", first: "1st", map: "Map" };
 
 // Places that open a panel but aren't this month's cards.
 type Info = "atm" | "mall" | "chai" | "scam";
@@ -94,18 +95,30 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
   const [info, setInfo] = useState<Info | null>(null); // the ATM or mall panel, if open
   const busy = openId !== null || info !== null; // something is on screen: stop walking
   const [view, setView] = useState<View>(lastView);
+  const [tasksOpen, setTasksOpen] = useState(false); // the full task list, opened from the bar
+  // The how-to hint shows for the first few seconds of month 1 only, then gets out of the way.
+  const [showHint, setShowHint] = useState(state.month === 1);
+  useEffect(() => {
+    if (!showHint) return;
+    const t = setTimeout(() => setShowHint(false), 7000);
+    return () => clearTimeout(t);
+  }, [showHint]);
   const [gigOffer, setGigOffer] = useState(false); // "Do a ride?" banner near the Swiggo hub
   // After "Not now" (or the offer fading), the hub stays quiet until you tap its goal yourself.
-  const gigSnoozed = useRef(false);
+  const [gigSnoozed, setGigSnoozed] = useState(false);
   // The offer fades by itself after a few seconds, so walking past never blocks you.
   useEffect(() => {
     if (!gigOffer) return;
     const t = setTimeout(() => {
       setGigOffer(false);
-      gigSnoozed.current = true;
+      setGigSnoozed(true);
     }, 6000);
     return () => clearTimeout(t);
   }, [gigOffer]);
+  const goTowards = (id: string) => {
+    if (id === GIG_TARGET) setGigSnoozed(false); // you asked for it: offer the ride when you arrive
+    walkTo(id);
+  };
   /** Tap a goal in the list: walk there by yourself (play-testers spent too long walking). */
   const walkTo = (id: string) => {
     sfx.tap();
@@ -129,7 +142,7 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
     reachRef.current = (id: string) => {
       if (id === HOME_TARGET) return onGoHome();
       // The hub only offers a ride; it never pulls you in, so walking past it is safe.
-      if (id === GIG_TARGET) return gigSnoozed.current ? undefined : setGigOffer(true);
+      if (id === GIG_TARGET) return gigSnoozed ? undefined : setGigOffer(true);
       sfx.tap();
       if (id === "atm" || id === "mall" || id === "chai" || id === "scam") setInfo(id);
       else setOpenId(id);
@@ -257,6 +270,36 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
     onScam(saidOtp);
   };
 
+  // ---- This month's tasks, in order. The bar shows the first one not yet done. ----
+  type Goal = { key: string; label: string; done: boolean; go?: string; tone: string }; // go = target id to walk to
+  const goals: Goal[] = [
+    ...cards.map((c) => {
+      const placeId = CHARACTER_PLACE[c.character];
+      return {
+        key: c.id,
+        label: `${c.character} ${placeId ? `at ${placeById(placeId).label.split(" · ")[0]}` : "will call you"}`,
+        done: doneIds.includes(c.id),
+        go: placeId ? c.id : undefined, // Mom phones: nowhere to walk
+        tone: "text-white",
+      };
+    }),
+    ...(scamMonth ? [{ key: "scam", label: "Someone is waving at the bus stop", done: scamDone, go: "scam", tone: "text-white" }] : []),
+    ...(allDone ? [{ key: "home", label: "Walk home to end the month", done: false, go: HOME_TARGET, tone: "text-lime-300" }] : []),
+    ...(gigRunsLeft > 0
+      ? [{
+          key: "gig",
+          label: `Side hustle: Swiggo, ${gigRunsLeft} ${gigRunsLeft === 1 ? "ride" : "rides"}`,
+          done: false,
+          go: GIG_TARGET,
+          tone: "text-orange-300",
+        }]
+      : []),
+  ];
+  const required = goals.filter((g) => g.key !== "gig");
+  const doneCount = required.filter((g) => g.done).length;
+  // Next: the first task you can walk to; if only Mom's call is left, say so.
+  const next = required.find((g) => !g.done && g.go) ?? required.find((g) => !g.done) ?? null;
+
   // ---- No 3D: show the cards one after another, like the old Month screen ----
   if (failed) {
     const next = remaining[0];
@@ -284,67 +327,74 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
         onContextMenu={(e) => e.preventDefault()}
         aria-label="A small city you can walk around" />
 
-      {/* Top: money and who to meet */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 p-4">
-        <div className="rounded-2xl bg-neutral-950/75 text-white backdrop-blur p-3 shadow">
-          <Hud state={state} />
-          <ul className="mt-2 space-y-0.5 text-sm">
-            {cards.map((c) => {
-              const placeId = CHARACTER_PLACE[c.character];
-              const where = placeId ? `at ${placeById(placeId).label.split(" · ")[0]}` : "will call you";
-              const done = doneIds.includes(c.id);
-              return (
-                <li key={c.id} className={done ? "text-neutral-500 line-through" : "font-semibold"}>
-                  {done || !placeId ? (
-                    <span className="block py-1">
-                      {done ? "✓" : "○"} {c.character} {where}
-                    </span>
-                  ) : (
-                    <GoalButton onClick={() => walkTo(c.id)}>
-                      ○ {c.character} {where}
-                    </GoalButton>
-                  )}
-                </li>
-              );
-            })}
-            {scamMonth && (
-              <li className={scamDone ? "text-neutral-500 line-through" : "font-semibold"}>
-                {scamDone ? (
-                  <span className="block py-1">✓ Someone is waving at the bus stop</span>
-                ) : (
-                  <GoalButton onClick={() => walkTo("scam")}>○ Someone is waving at the bus stop</GoalButton>
-                )}
-              </li>
-            )}
-            {gigRunsLeft > 0 && (
-              <li className="text-orange-300">
-                <GoalButton
-                  onClick={() => {
-                    gigSnoozed.current = false; // you asked for it: offer the ride when you arrive
-                    walkTo(GIG_TARGET);
-                  }}
-                >
-                  + Side hustle: Swiggo hub, {gigRunsLeft} {gigRunsLeft === 1 ? "ride" : "rides"} left
-                </GoalButton>
-              </li>
-            )}
-            {allDone && (
-              <li className="font-bold text-lime-300">
-                <GoalButton onClick={() => walkTo(HOME_TARGET)}>→ Walk home to end the month</GoalButton>
-              </li>
-            )}
-          </ul>
-        </div>
-        <div className="mt-2 flex items-center justify-between">
-          <span className="rounded-full bg-black/40 px-3 py-1 text-xs text-white">Tap a name to go there · drag to look</span>
+      {/* Top: a slim bar (money, mood, camera), then ONE line with the next thing to do.
+          The full task list opens on tap, so the city stays visible (testers said the old
+          list covered half the phone screen). */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 space-y-1.5 p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <div className="flex items-center gap-2">
+          <div className="flex-1 rounded-xl bg-neutral-950/70 px-3 py-2 text-white shadow backdrop-blur">
+            <Hud state={state} />
+          </div>
           <button
             onClick={nextView}
             aria-label={`Camera: ${VIEW_NAMES[view]}. Tap to switch (V key).`}
-            className="pointer-events-auto min-h-11 rounded-full bg-neutral-950/75 text-white backdrop-blur px-4 text-sm font-bold shadow"
+            className="pointer-events-auto flex h-11 min-w-11 items-center justify-center rounded-xl bg-neutral-950/70 px-2.5 text-xs font-bold text-white shadow backdrop-blur"
           >
-            {VIEW_NAMES[view]}
+            {VIEW_SHORT[view]}
           </button>
         </div>
+
+        <div className="pointer-events-auto rounded-xl bg-neutral-950/70 text-white shadow backdrop-blur">
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setTasksOpen(!tasksOpen)}
+              aria-expanded={tasksOpen}
+              aria-label={`Tasks: ${doneCount} of ${required.length} done. ${tasksOpen ? "Hide" : "Show"} the list.`}
+              className="flex h-11 shrink-0 items-center gap-1 rounded-l-xl pl-3 pr-2 text-xs font-bold text-neutral-300"
+            >
+              {doneCount}/{required.length}
+              <span aria-hidden className={`transition-transform ${tasksOpen ? "rotate-180" : ""}`}>▾</span>
+            </button>
+            {next ? (
+              next.go ? (
+                <button onClick={() => { setTasksOpen(false); goTowards(next.go!); }} className={`flex h-11 min-w-0 flex-1 items-center justify-between gap-2 pr-3 text-left text-sm font-semibold ${next.tone}`}>
+                  <span className="truncate">{next.label}</span>
+                  <span className="shrink-0 rounded-full bg-lime-300 px-2.5 py-1 text-xs font-black text-neutral-950">Go ›</span>
+                </button>
+              ) : (
+                <span className={`flex h-11 min-w-0 flex-1 items-center truncate pr-3 text-sm font-semibold ${next.tone}`}>{next.label}</span>
+              )
+            ) : null}
+          </div>
+          {tasksOpen && (
+            <ul className="border-t border-white/10 px-1 pb-1 text-sm">
+              {goals.map((g) => (
+                <li key={g.key}>
+                  {g.done || !g.go ? (
+                    <span className={`flex min-h-10 items-center px-2 ${g.done ? "text-neutral-500 line-through" : g.tone}`}>
+                      {g.done ? "✓" : "○"} {g.label}
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setTasksOpen(false);
+                        goTowards(g.go!);
+                      }}
+                      className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 text-left font-semibold active:bg-white/10 ${g.tone}`}
+                    >
+                      <span>○ {g.label}</span>
+                      <span aria-hidden className="text-xs font-bold text-lime-300">Go ›</span>
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {showHint && (
+          <p className="w-fit rounded-full bg-black/45 px-3 py-1 text-xs text-white">Tap Go to walk there · drag to look around</p>
+        )}
       </div>
 
       {/* Mom's call */}
@@ -399,7 +449,7 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
           <button
             onClick={() => {
               setGigOffer(false);
-              gigSnoozed.current = true;
+              setGigSnoozed(true);
             }}
             className="min-h-11 rounded-xl px-3 font-bold ring-2 ring-neutral-700"
           >
@@ -431,25 +481,22 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
   );
 }
 
-/** One goal in the list: tap it and you walk there on your own. */
-function GoalButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button onClick={onClick} className="pointer-events-auto flex min-h-11 w-full items-center justify-between gap-2 py-1 text-left">
-      <span>{children}</span>
-      <span aria-hidden className="text-xs font-bold text-lime-300">Go ›</span>
-    </button>
-  );
-}
-
 /** Month number and the three numbers you watch while spending. */
 function Hud({ state }: { state: GameState }) {
   return (
-    // Small phones (320 px) get a smaller font so the row never wraps or overlaps.
-    <div className="flex items-baseline justify-between gap-x-2 whitespace-nowrap text-xs min-[360px]:text-sm">
-      <span className="font-semibold uppercase tracking-wide text-neutral-400">Month {state.month}</span>
-      <span>Wants <b>{rupees(state.wantsLeft)}</b></span>
-      <span>Cash <b>{rupees(state.cash)}</b></span>
-      <span>Mood <b>{state.happiness}</b></span>
+    // One short row that always fits beside the camera button, even on a 320 px phone:
+    // short labels, small text, and the month as "M1".
+    <div className="flex items-baseline justify-between gap-x-2 whitespace-nowrap text-xs">
+      <span className="font-bold text-neutral-400" aria-label={`Month ${state.month}`}>M{state.month}</span>
+      <span>
+        <span className="text-neutral-400">Wants</span> <b>{rupees(state.wantsLeft)}</b>
+      </span>
+      <span>
+        <span className="text-neutral-400">Cash</span> <b>{rupees(state.cash)}</b>
+      </span>
+      <span>
+        <span className="text-neutral-400">Mood</span> <b className={state.happiness < SETTINGS.lowHappiness ? "text-red-400" : ""}>{state.happiness}</b>
+      </span>
     </div>
   );
 }
