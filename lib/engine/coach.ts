@@ -25,7 +25,7 @@ export function coachLine(state: GameState, report: MonthReport): string {
     return "You're running on empty. Budgeting for fun is still budgeting.";
 
   const parts = scoreParts(state);
-  if (parts.investing === 0) return "No SIP this month. ₹500 is enough to start. Time does the heavy lifting.";
+  if (parts.investing === 0) return `No SIP this month. ₹${SETTINGS.sliderStep} is enough to start. Time does the heavy lifting.`;
   if (parts.safety < 0.25) return "Emergency fund's thin. One surprise bill and you're borrowing.";
   // Good months get a different line each time, so the coach doesn't sound like a recording.
   const pick = (lines: string[]) => lines[(report.month - 1) % lines.length];
