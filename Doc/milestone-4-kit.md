@@ -62,19 +62,42 @@ Record the browser in a phone-sized window (390 px wide), with your face in the 
 
 ## Feedback log (what you hand in)
 
-Copy the answers from the form's Responses tab. "Our fix" is what we changed, or will change, because of it.
+Answers copied from the form's responses sheet (10 responses, 20 Dec 2026). "Our fix" is what we changed because of it. Blank form answers are shown as "—".
 
-| # | Tester | Device | Got to | Fun (1–5) | Main issue | Our fix |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | | | | | | |
-| 2 | | | | | | |
-| 3 | | | | | | |
-| 4 | | | | | | |
-| 5 | | | | | | |
-| 6 | | | | | | |
-| 7 | | | | | | |
-| 8 | | | | | | |
-| 9 | | | | | | |
-| 10 | | | | | | |
+| # | Tester | Device | Got to | Fun (1–5) | Cards aimed at habits? | Coach made sense? | Play again (1–5) | Main issue (their words) | Our fix |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Atharva | Phone | Lost (3 strikes) | 5 | — | — | 5 | — (lost to strikes) | Rules for strikes now explained on the start screen; scam now shows a lesson |
+| 2 | Harshitaa | Phone | Months 2–3 | 5 | Didn't notice | No | 3 | "Every thing good" | Coach no longer repeats one line; calls out overspending honestly |
+| 3 | Tanish | Phone | Months 2–3 | 4 | Yes | Partly | 4 | — | Coach lines varied and tied to what you actually did |
+| 4 | Bhavya | Phone | Quit in month 1 | 2 | A bit | Partly | 3 | — (quit early) | Tap a goal to walk there; Relaxed mode (no timer) for a gentler start |
+| 5 | Anam | Phone | Months 2–3 | 3 | A bit | — | 3 | — | Clearer jars, score and strike rules up front |
+| 6 | Devansh | Phone | Won Level 1 | 5 | A bit | Yes | 5 | "Graphics" (one thing to improve) | Calm blue sky (no white glare), traffic from one depot on a loop |
+| 7 | Adnaan | Phone | Won Level 1 | 5 | Didn't notice | Partly | 5 | "Too many buildings… hard to navigate through the city" | Tap a goal to auto-walk with route finding round obstacles |
+| 8 | Kethan | Laptop | Months 2–3 | 5 | A bit | Partly | 5 | "No" | — |
+| 9 | Priyanka | Laptop | Quit in month 1 | 5 | Didn't notice | Partly | 4 | "None" | Tap a goal to walk there (less time walking in month 1) |
+| 10 | Harsh | Phone | Months 2–3 | 5 | Yes | No | 4 | — | Coach: honest about overspending, varied lines |
 
-**What we learned:** three lines summarising the patterns, for example "4 of 10 didn't notice the timer".
+**Summary numbers:** average fun **4.4 / 5**, average play-again **4.1 / 5**. 8 of 10 played on a phone. 2 won Level 1, 1 lost on strikes, 5 reached months 2–3, 2 quit in month 1.
+
+**What we learned:**
+1. **Players enjoyed it but didn't feel the AI.** Only 2 of 10 clearly felt month 2's cards were aimed at their habits (3 "didn't notice"). The Director works in code, but the player can't see it. Next step: show a short line on the card, e.g. "Because you said yes to everything last month…".
+2. **The coach half-lands.** 7 of the 8 who answered said "Partly" or "No". It repeated the same line and praised a month where the player overspent. We fixed both: lines now vary, and overspending past the Wants jar is called out.
+3. **Moving around the city was the main pain.** The only concrete complaint (Adnaan) was navigation, and the 2 players who quit did so in month 1. We added tap-a-goal auto-walking with route finding round lamp posts, benches and cars.
+4. **Testers wrote very little.** Most text boxes were blank or "none". Next round we'll ask one specific question ("Which moment confused you?") instead of open boxes.
+
+## Expert review (mentor / AI review — NOT one of the 10 testers)
+
+This review came from a reviewer who did not play as a tester. It is kept separate from the feedback log above.
+
+| # | Point raised | What we did | Status |
+|---|---|---|---|
+| 1 | Explain the five jars before allocating | Start screen now names each jar and its purpose; budget screen adds a suggested split | Done (commit 5620261) |
+| 2 | Explain the 700-point target | Start screen explains the 300–900 Money Health Score and what it measures | Done |
+| 3 | Explain strikes before the game starts | Start screen lists what counts as a strike and that three ends the run | Done |
+| 4 | 10-second timer rewards reflexes, not thinking | Added **Relaxed mode** in Settings: no card timer | Done |
+| 5 | Make consequences of decisions visible | Already shown: each card lists the cost of yes and no | Already built |
+| 6 | Say what each month teaches | Coach line at month end, with an RBI/SEBI source chip | Partly built |
+| 7 | Month-end breakdown of where money went | Meters animate at month end; no itemised list yet | Planned |
+| 8 | Difficulty levels / city-based scenarios | Out of scope for this sprint | Later |
+| 9 | Final financial health report | Level-end screen shows score and stars only | Planned |
+| 10 | Burnout and scams shouldn't equal missed payments as strikes; teach recovery | Design decision for the team | Under discussion |
