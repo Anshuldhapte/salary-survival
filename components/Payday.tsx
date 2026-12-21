@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { rupees } from "@/lib/format";
+import { SETTINGS } from "@/lib/engine/settings";
 
 type Props = { month: number; salary: number; reduceMotion: boolean; onNext: () => void };
 
@@ -23,11 +24,14 @@ export default function Payday({ month, salary, reduceMotion, onNext }: Props) {
   return (
     <div className="relative flex flex-1 flex-col justify-between overflow-hidden p-6">
       <div className="pt-8">
-        <p className="text-sm font-semibold uppercase tracking-widest text-neutral-400">Month {month} · Payday</p>
+        <p className="text-sm font-semibold uppercase tracking-widest text-neutral-400">
+          Month {month} of {SETTINGS.level1.months} · Payday
+        </p>
+        <h1 className="mt-2 bg-gradient-to-r from-amber-200 via-lime-200 to-emerald-300 bg-clip-text text-4xl font-black text-transparent">Salary day!</h1>
 
         {/* The SMS bubble slides in */}
-        <div className="sms-in mt-6 rounded-2xl rounded-tl-sm bg-neutral-900 p-4 shadow-sm">
-          <p className="text-sm font-semibold text-neutral-400">BHRSBK · now</p>
+        <div className="sms-in mt-5 rounded-2xl rounded-tl-sm bg-neutral-900 p-4 shadow-sm ring-1 ring-cyan-300/25">
+          <p className="text-sm font-semibold text-cyan-300">BHRSBK · now</p>
           <p className="mt-1 text-lg">{rupees(salary)} credited to A/c XX4417 on salary. Avl bal updated. — Bharosa Bank</p>
         </div>
 
@@ -56,6 +60,7 @@ export default function Payday({ month, salary, reduceMotion, onNext }: Props) {
             </div>
           </div>
         </div>
+        <p className="mt-4 text-neutral-300">Before anyone asks for it, give every rupee a job: split it into your five jars.</p>
       </div>
 
       <button autoFocus onClick={onNext} className="mb-4 h-14 w-full rounded-2xl bg-lime-300 text-lg font-bold text-neutral-950 active:scale-[0.98]">

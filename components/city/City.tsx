@@ -308,6 +308,9 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
         <Hud state={state} />
         {next ? (
           <SwipeCard key={next.id} card={next} seconds={seconds} reduceMotion={reduceMotion} onDecide={(a, t) => decide(next, a, t)} />
+        ) : !scamDone ? (
+          // No 3D: the stranger still comes, so the scam lesson is never skipped.
+          <ScamPanel onDecide={decideScam} />
         ) : (
           <button onClick={onGoHome} className="mt-auto min-h-14 rounded-2xl bg-neutral-900 p-3 font-bold text-white">
             End the month

@@ -7,7 +7,7 @@
   {
     "month": 1,
     "from": "Mom",
-    "text": "Trip is ₹12,000. Only if you have ₹25,000 saved, beta."
+    "text": "Trip is {tripCost}. Only if you have {goal} saved, beta."
   },
   {
     "month": 1,

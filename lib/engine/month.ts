@@ -143,7 +143,7 @@ export function spend(state: GameState, amount: number): GameState {
  * Month end: unspent Wants is spent on everyday treats, interest is added, happiness drains,
  * burnout and strikes are checked, and the game moves to the next month.
  */
-export function endMonth(before: GameState, state: GameState): { state: GameState; report: MonthReport } {
+export function endMonth(before: GameState, state: GameState): { state: GameState; report: MonthReport; judged: GameState } {
   const scoreBefore = moneyHealthScore(before);
   const s = { ...state, monthStrikes: [...state.monthStrikes] };
 
@@ -183,6 +183,7 @@ export function endMonth(before: GameState, state: GameState): { state: GameStat
     coachLine: "",
   };
   report.coachLine = coachLine(s, report);
+  const judged = { ...s }; // the month as judged, before Diwali: what the coach talks about
 
   // After a won level comes Diwali: if you saved enough, Mom visits and you pay for her
   // trip. It happens after the level is judged, so saving for it never costs you the win.
@@ -195,7 +196,7 @@ export function endMonth(before: GameState, state: GameState): { state: GameStat
   }
 
   if (s.status === "playing") s.month += 1;
-  return { state: s, report };
+  return { state: s, report, judged };
 }
 
 const clampHappiness = (h: number) => Math.min(100, Math.max(0, Math.round(h)));

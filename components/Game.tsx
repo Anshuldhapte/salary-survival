@@ -173,13 +173,17 @@ export default function Game() {
     const ended = endMonth(monthStart, game);
     setGame(ended.state);
     askDirector(ended.state); // write next month while the player reads the debrief
+    // Save the result right away, so reloading can't undo a strike or replay the month.
+    if (ended.state.status === "playing") saveRun(ended.state);
+    else setResult(recordScore(ended.report.scoreAfter)); // also clears the saved run
     setReport(ended.report);
     // The AI coach: the rule-based line shows now; the AI's line replaces it if it arrives
     // while this month end is still on screen (matched by the report object).
     setAiCoach(null);
     const report = ended.report;
     shownReport.current = report;
-    fetchCoachLine(coachFacts(ended.state, report, knownCards)).then((line) => {
+    // The coach talks about the month as judged (before Mom's Diwali trip is paid).
+    fetchCoachLine(coachFacts(ended.judged, report, knownCards)).then((line) => {
       track("coach_line", { month: report.month, source: line ? "ai" : "rules" });
       if (line && shownReport.current === report) setAiCoach(line); // too late = ignored
     });
@@ -194,7 +198,6 @@ export default function Game() {
     shownReport.current = null; // leaving month end: a late coach line is no longer wanted
     if (game.status === "playing") return toPayday(game);
     // The level is judged on the score before Mom's Diwali trip (see endMonth).
-    setResult(recordScore(finalScore)); // also clears the saved run
     track("level_ended", { won: game.status === "level-complete", score: finalScore, month: game.month });
     setScreen("level-end");
     feedback(game.status === "level-complete" ? "win" : "lose");

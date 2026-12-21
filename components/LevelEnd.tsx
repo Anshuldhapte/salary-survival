@@ -1,7 +1,7 @@
 "use client";
 // Level end: either Level complete (with 0–3 stars) or Game over, plus Restart.
 
-import { starsFor } from "@/lib/engine/score";
+import { scoreParts, starsFor } from "@/lib/engine/score";
 import { SETTINGS } from "@/lib/engine/settings";
 import type { GameState } from "@/lib/engine/types";
 import { rupees } from "@/lib/format";
@@ -12,6 +12,23 @@ import { useFocusNoScroll } from "@/lib/useFocusNoScroll";
 // Our playtest form (public link, not a secret); an env var can point it elsewhere.
 const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || "https://docs.google.com/forms/d/e/1FAIpQLSdgazit2DKZgddMdOXunhPGt3qQqR4goHMZ3NHeFqcmZaLFpw/viewform";
 
+// What to try next run, for each part of the score.
+const ADVICE = {
+  safety: "Next run: grow the emergency fund. It's the biggest part of the score.",
+  debt: "Next run: avoid borrowing. Debt grows every month and drags the score down.",
+  happiness: "Next run: keep some fun money and say yes to friends sometimes. Mood counts too.",
+  investing: "Next run: keep a SIP going every month, even a small one. The streak counts.",
+} as const;
+type Part = keyof typeof ADVICE;
+
+/** The score part that cost the most points (after weights), so the advice aims at it. */
+function weakestPart(state: GameState): Part {
+  const parts = scoreParts(state);
+  const w = SETTINGS.scoreWeights;
+  const lost = (p: Part) => (1 - parts[p]) * w[p];
+  return (Object.keys(ADVICE) as Part[]).reduce((a, b) => (lost(b) > lost(a) ? b : a));
+}
+
 // tripCost: what Mom's Diwali trip cost after the last month (0 if she didn't come).
 type Props = { state: GameState; score: number; tripCost: number; bestScore: number | null; isNewBest: boolean; onRestart: () => void };
 
@@ -21,6 +38,7 @@ export default function LevelEnd({ state, score, tripCost, bestScore, isNewBest,
   const stars = starsFor(score);
   const momCame = state.history.some((h) => h.cardId === SETTINGS.story.tripId);
   const nextStar = SETTINGS.starScores.find((s) => s > score); // the next star's score, if any
+  const advice = ADVICE[weakestPart(state)];
 
   return (
     <div className="flex flex-1 flex-col justify-between p-6 text-center">
@@ -36,6 +54,7 @@ export default function LevelEnd({ state, score, tripCost, bestScore, isNewBest,
               ? "Three strikes. Better here than with real rupees."
               : `You made it to month ${SETTINGS.level1.months}, but you needed a score of ${SETTINGS.passScore}.`}
         </p>
+        {!won && <p className="mx-auto mt-2 max-w-sm font-semibold text-lime-200">{advice}</p>}
 
         {/* The year's goal decides the story ending (separate from the score). */}
         <p className="mt-4 rounded-2xl bg-amber-300/10 p-3 font-semibold text-amber-200">
@@ -52,7 +71,7 @@ export default function LevelEnd({ state, score, tripCost, bestScore, isNewBest,
             {/* Say how stars work, so the next run has a target. */}
             <p className="mt-2 text-sm text-neutral-400">
               Stars at {SETTINGS.starScores.join(", ")} points.
-              {nextStar !== undefined ? ` ${nextStar - score} more for the next one: grow the emergency fund and keep the SIP going.` : " All three. Nicely done."}
+              {nextStar !== undefined ? ` ${nextStar - score} more for the next one. ${advice}` : " All three. Nicely done."}
             </p>
           </>
         )}

@@ -3,6 +3,7 @@
 
 import chatsData from "@/data/chats.json";
 import { SETTINGS } from "@/lib/engine/settings";
+import { rupees } from "@/lib/format";
 import { goalOnTrack } from "@/lib/engine/story";
 import type { GameState } from "@/lib/engine/types";
 
@@ -33,4 +34,9 @@ function holds(when: string | undefined, s: GameState): boolean {
 }
 
 /** The messages for this month, in order. */
-export const chatsFor = (s: GameState) => CHATS.filter((c) => c.month === s.month && holds(c.when, s));
+export const chatsFor = (s: GameState) =>
+  CHATS.filter((c) => c.month === s.month && holds(c.when, s)).map((c) => ({ ...c, text: fill(c.text) }));
+
+/** Story amounts live in settings; the chat text names them with {tripCost} and {goal}. */
+const fill = (text: string) =>
+  text.replaceAll("{tripCost}", rupees(SETTINGS.story.tripCost)).replaceAll("{goal}", rupees(SETTINGS.story.goalAmount));
