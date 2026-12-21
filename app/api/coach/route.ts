@@ -11,7 +11,7 @@ import { SETTINGS } from "@/lib/engine/settings";
 /** The facts, checked field by field, so an edited request can't smuggle in instructions. */
 function readFacts(b: unknown): CoachFacts | null {
   const f = b as CoachFacts;
-  const nums = [f?.month, f?.borrowed, f?.interest, f?.scoreBefore, f?.scoreAfter, f?.happiness, f?.emergencyMonths, f?.sipStreak, f?.debt];
+  const nums = [f?.month, f?.borrowed, f?.overspent, f?.interest, f?.scoreBefore, f?.scoreAfter, f?.happiness, f?.emergencyMonths, f?.sipStreak, f?.debt];
   if (!nums.every((n) => typeof n === "number" && Number.isFinite(n))) return null;
   if (!Array.isArray(f.choices) || !Array.isArray(f.strikes) || typeof f.point !== "string") return null;
   return {

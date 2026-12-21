@@ -95,10 +95,15 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
   const busy = openId !== null || info !== null; // something is on screen: stop walking
   const [view, setView] = useState<View>(lastView);
   const [gigOffer, setGigOffer] = useState(false); // "Do a ride?" banner near the Swiggo hub
+  // After "Not now" (or the offer fading), the hub stays quiet until you tap its goal yourself.
+  const gigSnoozed = useRef(false);
   // The offer fades by itself after a few seconds, so walking past never blocks you.
   useEffect(() => {
     if (!gigOffer) return;
-    const t = setTimeout(() => setGigOffer(false), 6000);
+    const t = setTimeout(() => {
+      setGigOffer(false);
+      gigSnoozed.current = true;
+    }, 6000);
     return () => clearTimeout(t);
   }, [gigOffer]);
   /** Tap a goal in the list: walk there by yourself (play-testers spent too long walking). */
@@ -124,7 +129,7 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
     reachRef.current = (id: string) => {
       if (id === HOME_TARGET) return onGoHome();
       // The hub only offers a ride; it never pulls you in, so walking past it is safe.
-      if (id === GIG_TARGET) return setGigOffer(true);
+      if (id === GIG_TARGET) return gigSnoozed.current ? undefined : setGigOffer(true);
       sfx.tap();
       if (id === "atm" || id === "mall" || id === "chai" || id === "scam") setInfo(id);
       else setOpenId(id);
@@ -313,7 +318,12 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
             )}
             {gigRunsLeft > 0 && (
               <li className="text-orange-300">
-                <GoalButton onClick={() => walkTo(GIG_TARGET)}>
+                <GoalButton
+                  onClick={() => {
+                    gigSnoozed.current = false; // you asked for it: offer the ride when you arrive
+                    walkTo(GIG_TARGET);
+                  }}
+                >
                   + Side hustle: Swiggo hub, {gigRunsLeft} {gigRunsLeft === 1 ? "ride" : "rides"} left
                 </GoalButton>
               </li>
@@ -386,7 +396,13 @@ export default function City({ state, cards, allCards, doneIds, seconds, reduceM
           <button onClick={() => { setGigOffer(false); onGig(); }} className="min-h-11 rounded-xl bg-orange-400 px-3 font-bold text-neutral-950">
             Ride
           </button>
-          <button onClick={() => setGigOffer(false)} className="min-h-11 rounded-xl px-3 font-bold ring-2 ring-neutral-700">
+          <button
+            onClick={() => {
+              setGigOffer(false);
+              gigSnoozed.current = true;
+            }}
+            className="min-h-11 rounded-xl px-3 font-bold ring-2 ring-neutral-700"
+          >
             Not now
           </button>
         </div>

@@ -18,7 +18,7 @@ export function coachLine(state: GameState, report: MonthReport): string {
   if (report.borrowed > 0)
     return `You put ${rupees(report.borrowed)} on credit. At ${SETTINGS.debtInterestRate * 100}% a month, it compounds against you.`;
   if (report.overspent > 0)
-    return `You spent ${rupees(report.overspent)} past your fun money. That came out of savings, not the Wants jar.`;
+    return `You spent ${rupees(report.overspent)} past your fun money. It came out of your cash, which should have been savings.`;
   if (report.interest > 0)
     return `${rupees(report.interest)} gone to interest. You paid that for nothing. Clear the card first.`;
   if (state.happiness < SETTINGS.lowHappiness)

@@ -135,22 +135,23 @@ export default function Game() {
   // A card was decided (swiped, tapped or timed out) after meeting someone in the city.
   const decideCard = (card: Card, accepted: boolean, timedOut: boolean) => {
     feedback(accepted ? "yes" : "no");
-    setGame(applyCard(game, card, accepted, timedOut));
-    setDoneIds([...doneIds, card.id]);
+    // Functional updates: the card flies off before this runs, so use the latest state.
+    setGame((g) => applyCard(g, card, accepted, timedOut));
+    setDoneIds((d) => [...d, card.id]);
   };
 
   // The stranger at the bus stop: did the player read out the OTP?
   const decideScam = (saidOtp: boolean) => {
     feedback(saidOtp ? "strike" : "yes");
-    setGame(applyScam(game, saidOtp));
-    setDoneIds([...doneIds, SETTINGS.story.scamId]);
+    setGame((g) => applyScam(g, saidOtp));
+    setDoneIds((d) => [...d, SETTINGS.story.scamId]);
   };
 
   // The ShopKart sale: one impulse buy a month (the engine decides the cost).
   const shop = () => {
     feedback("yes");
-    setGame(applyShop(game));
-    setDoneIds([...doneIds, SETTINGS.story.shopId]);
+    setGame((g) => applyShop(g));
+    setDoneIds((d) => [...d, SETTINGS.story.shopId]);
   };
 
   // Delivery rush: the ride counts drops and coins; the engine decides the pay.

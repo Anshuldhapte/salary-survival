@@ -169,21 +169,13 @@ export function endMonth(before: GameState, state: GameState): { state: GameStat
     s.status = moneyHealthScore(s) >= SETTINGS.passScore ? "level-complete" : "game-over";
   const scoreAfter = moneyHealthScore(s); // the level's result is judged here, before Diwali
 
-  // After the last month comes Diwali: if you saved enough, Mom visits and you pay for
-  // her trip. It happens after the level is judged, so saving for it never costs you the win.
-  let tripCost = 0;
-  if (s.month >= SETTINGS.level1.months && s.strikes < SETTINGS.maxStrikes && goalMet(s)) {
-    tripCost = SETTINGS.story.tripCost;
-    Object.assign(s, spend(s, tripCost));
-    s.history = [...s.history, { cardId: SETTINGS.story.tripId, accepted: true, month: s.month }];
-  }
-
+  // The month's report (and the coach's line) describe the month itself, before Diwali.
   const report: MonthReport = {
     month: s.month,
     choices: s.monthChoices,
     borrowed: s.monthBorrowed,
     overspent: s.monthOverspent,
-    tripCost,
+    tripCost: 0,
     interest,
     strikes: s.monthStrikes,
     scoreBefore,
@@ -191,6 +183,16 @@ export function endMonth(before: GameState, state: GameState): { state: GameStat
     coachLine: "",
   };
   report.coachLine = coachLine(s, report);
+
+  // After a won level comes Diwali: if you saved enough, Mom visits and you pay for her
+  // trip. It happens after the level is judged, so saving for it never costs you the win.
+  // The goal counts cash + emergency fund, and the trip costs less than the goal, so
+  // paying for it never pushes you into debt.
+  if (s.status === "level-complete" && goalMet(s)) {
+    report.tripCost = SETTINGS.story.tripCost;
+    Object.assign(s, spend(s, report.tripCost));
+    s.history = [...s.history, { cardId: SETTINGS.story.tripId, accepted: true, month: s.month }];
+  }
 
   if (s.status === "playing") s.month += 1;
   return { state: s, report };
