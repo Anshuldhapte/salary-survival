@@ -122,6 +122,15 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
     l.person.group.rotation.y = l.turn;
     scene.add(l.person.group);
   }
+  // People out for a stroll: they walk up and down quiet stretches of pavement (away from
+  // doors and stalls), turning round at each end. Life in the street, no events.
+  const strollers = SETTINGS.city.strollers.map((s, i) => {
+    const person = makePerson({ shirt: 0x94a3b8, model: s.model }, 10 + i);
+    const [ax, az, bx, bz] = s.path;
+    person.group.position.set(ax, 0, az);
+    scene.add(person.group);
+    return { person, a: { x: ax, z: az }, b: { x: bx, z: bz }, toB: true, speed: 0, heading: Math.atan2(bx - ax, bz - az), pace: s.pace };
+  });
   buildSkyline(scene);
   const rain = makeRain();
   scene.add(rain);
@@ -433,6 +442,28 @@ export function createCityScene(canvas: HTMLCanvasElement, { reduceMotion, onRea
     for (const l of locals) {
       l.person.walk(0, 0); // stand: plays the idle animation
       l.person.tick(dt);
+    }
+    for (const s of strollers) {
+      const g = s.person.group.position;
+      const goal = s.toB ? s.b : s.a;
+      const dx = goal.x - g.x;
+      const dz = goal.z - g.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.3) s.toB = !s.toB; // end of the stretch: turn round
+      // Stop for the player rather than walk through them.
+      const close = Math.hypot(player.position.x - g.x, player.position.z - g.z) < 1.4;
+      const want = close || paused ? 0 : s.pace;
+      s.speed += (want - s.speed) * (1 - Math.exp(-6 * dt));
+      if (d > 0.01) {
+        g.x += (dx / d) * s.speed * dt;
+        g.z += (dz / d) * s.speed * dt;
+        const target = Math.atan2(dx, dz);
+        s.heading += Math.atan2(Math.sin(target - s.heading), Math.cos(target - s.heading)) * (1 - Math.exp(-5 * dt));
+        s.person.group.rotation.y = s.heading;
+      }
+      if (s.person.animated()) s.person.move(s.speed);
+      else s.person.walk(t * 6, s.speed > 0.2 ? 0.6 : 0);
+      s.person.tick(dt);
     }
     // A small bounce only for the block figure; the real model's gait already has one.
     player.position.y = moving && !reduceMotion && !you.animated() ? Math.abs(Math.sin(walkTime * 10)) * 0.08 : 0;

@@ -135,6 +135,12 @@ export const SETTINGS = {
     speedUp: 7, // how quickly you reach that speed (higher = snappier)
     slowDown: 10, // how quickly you stop when you let go
     turnRate: 14, // how quickly the body turns to face where it walks
+    // Pedestrians strolling up and down quiet pavement (path: from x, z to x, z; pace m/s).
+    strollers: [
+      { model: "woman_suit", path: [-22, -3.3, -10, -3.3], pace: 1.2 },
+      { model: "man_hoodie", path: [-3.3, 7, -3.3, 22], pace: 1.35 },
+      { model: "woman_casual", path: [7, -3.3, 21, -3.3], pace: 1.1 },
+    ],
     reachRadius: 1.8, // how close you must walk to a person or door to meet them
     phoneRingSeconds: 4, // Mom's call rings this long after you step into the city
   },
