@@ -3,11 +3,27 @@
 @source "../app";
 @source "../components";
 
-/* One dark look for the whole game, like the money apps players already use:
-   near-black surfaces, off-white text and a single lime accent for actions. */
+/* One bright, night-in-the-city look: deep violet surfaces with pink, amber and cyan
+   glows, warm white text, and lime for every action button. */
 :root {
-  --background: #0a0a0b;
-  --foreground: #f5f5f4;
+  --background: #140b33;
+  --foreground: #fbf8ff;
+}
+
+/* Every grey in the game is re-tinted violet here, so all screens change colour at once
+   (components keep using bg-neutral-900 and friends). */
+@theme {
+  --color-neutral-50: #faf7ff;
+  --color-neutral-100: #f1ebff;
+  --color-neutral-200: #e0d5ff;
+  --color-neutral-300: #c8b8f6;
+  --color-neutral-400: #a996e0;
+  --color-neutral-500: #8670c2;
+  --color-neutral-600: #66509e;
+  --color-neutral-700: #4c3a82;
+  --color-neutral-800: #3a2a6b;
+  --color-neutral-900: #2a1d55;
+  --color-neutral-950: #170d3a;
 }
 
 @theme inline {
@@ -26,7 +42,13 @@ h2 {
 }
 
 body {
-  background: var(--background);
+  /* Soft coloured glows over deep violet, fixed so they stay put while you scroll. */
+  background:
+    radial-gradient(60rem 40rem at 0% -10%, rgba(236, 72, 153, 0.28), transparent 60%),
+    radial-gradient(50rem 40rem at 110% 30%, rgba(34, 211, 238, 0.18), transparent 60%),
+    radial-gradient(50rem 40rem at 30% 120%, rgba(251, 191, 36, 0.16), transparent 60%),
+    var(--background);
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   /* Stop the page from bouncing while a card is dragged. */
@@ -100,8 +122,46 @@ input[type="range"] {
   40% { opacity: 0.15; }
 }
 
+/* ---------- Splash screen ---------- */
+.splash {
+  background:
+    radial-gradient(28rem 28rem at 50% 38%, rgba(251, 191, 36, 0.28), transparent 70%),
+    radial-gradient(30rem 30rem at 10% 0%, rgba(236, 72, 153, 0.35), transparent 70%),
+    radial-gradient(30rem 30rem at 100% 100%, rgba(34, 211, 238, 0.25), transparent 70%);
+}
+.logo-pop {
+  animation: logo-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both, logo-bob 2.4s ease-in-out 0.7s infinite;
+}
+@keyframes logo-pop {
+  from { opacity: 0; scale: 0.3; rotate: -25deg; }
+}
+@keyframes logo-bob {
+  50% { translate: 0 -8px; }
+}
+.title-rise {
+  animation: title-rise 0.6s ease-out 0.25s both;
+}
+@keyframes title-rise {
+  from { opacity: 0; translate: 0 18px; }
+}
+.splash-bar {
+  animation: splash-bar 2.1s ease-in-out both;
+}
+@keyframes splash-bar {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+.float-coin {
+  position: absolute;
+  opacity: 0.55;
+  animation: float-coin 3s ease-in-out infinite;
+}
+@keyframes float-coin {
+  50% { translate: 0 -14px; rotate: 8deg; }
+}
+
 /* If the phone asks for less motion, cut the decorative animations. */
 @media (prefers-reduced-motion: reduce) {
-  .screen-enter, .card-in, .sms-in { animation: none; }
+  .screen-enter, .card-in, .sms-in, .logo-pop, .title-rise, .float-coin { animation: none; }
   .coin { display: none; }
 }

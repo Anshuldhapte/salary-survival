@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 // Phone-first. Pinch-zoom stays allowed (people with low vision need it); the swipe card
 // itself blocks browser gestures with touch-none. viewportFit "cover" + the safe-area
 // padding below keep buttons clear of notches and the home bar.
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0a0a0b" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#140b33" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

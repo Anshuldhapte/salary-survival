@@ -26,7 +26,9 @@ export default function LevelEnd({ state, score, tripCost, bestScore, isNewBest,
     <div className="flex flex-1 flex-col justify-between p-6 text-center">
       <div className="pt-12">
         <p className="text-sm font-semibold uppercase tracking-widest text-neutral-400">Level 1 · Fresher</p>
-        <h1 className="mt-2 text-4xl font-black">{won ? "You survived." : "Run over."}</h1>
+        <h1 className={`mt-2 bg-clip-text text-5xl font-black text-transparent ${won ? "bg-gradient-to-r from-amber-200 via-lime-200 to-emerald-300" : "bg-gradient-to-r from-rose-300 to-orange-300"}`}>
+          {won ? "You survived." : "Run over."}
+        </h1>
         <p className="mt-2 text-lg text-neutral-400">
           {won
             ? "Four months of salary, and you're still standing."
@@ -44,7 +46,7 @@ export default function LevelEnd({ state, score, tripCost, bestScore, isNewBest,
 
         {won && (
           <>
-            <p role="img" className="mt-6 text-5xl text-lime-300" aria-label={`${stars} of 3 stars`}>
+            <p role="img" className="mt-6 text-5xl text-amber-300 drop-shadow-[0_4px_16px_rgba(251,191,36,0.5)]" aria-label={`${stars} of 3 stars`}>
               {[1, 2, 3].map((n) => (n <= stars ? "★" : "☆")).join(" ")}
             </p>
             {/* Say how stars work, so the next run has a target. */}
@@ -55,13 +57,13 @@ export default function LevelEnd({ state, score, tripCost, bestScore, isNewBest,
           </>
         )}
 
-        <div className="mt-6 rounded-3xl bg-neutral-900 p-5 text-white ring-1 ring-white/10">
-          <p className="text-sm text-neutral-400">Money Health Score</p>
+        <div className="mt-6 rounded-3xl bg-gradient-to-br from-fuchsia-600 via-violet-600 to-indigo-700 p-5 text-white shadow-[0_12px_40px_rgba(168,85,247,0.35)]">
+          <p className="text-sm font-semibold text-white/80">Money Health Score</p>
           <p className="text-6xl font-black">{score}</p>
           {isNewBest ? (
-            <p className="font-bold text-emerald-400">New best score!</p>
+            <p className="font-bold text-lime-300">New best score!</p>
           ) : (
-            bestScore !== null && <p className="text-neutral-400">Best: {bestScore}</p>
+            bestScore !== null && <p className="text-white/75">Best: {bestScore}</p>
           )}
         </div>
 

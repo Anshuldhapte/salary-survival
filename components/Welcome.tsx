@@ -4,6 +4,8 @@
 import { rupees } from "@/lib/format";
 import { Settings } from "lucide-react";
 import { SETTINGS } from "@/lib/engine/settings";
+import Logo from "./Logo";
+import { useEffect, useRef } from "react";
 
 type Props = {
   bestScore: number | null;
@@ -14,6 +16,12 @@ type Props = {
 };
 
 export default function Welcome({ bestScore, savedMonth, onStart, onContinue, onSettings }: Props) {
+  // Focus the main button for keyboard players, without scrolling the logo away on phones.
+  const continueRef = useRef<HTMLButtonElement>(null);
+  const startRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    (savedMonth !== null ? continueRef : startRef).current?.focus({ preventScroll: true });
+  }, [savedMonth]);
   return (
     <div className="flex flex-1 flex-col justify-between p-6">
       <div className="pt-6">
@@ -24,7 +32,13 @@ export default function Welcome({ bestScore, savedMonth, onStart, onContinue, on
             Settings
           </button>
         </div>
-        <h1 className="mt-2 text-5xl font-black leading-none">Salary Survival</h1>
+        <div className="mt-4 flex items-center gap-3">
+          <Logo size={64} className="shrink-0 drop-shadow-[0_8px_20px_rgba(251,191,36,0.4)]" />
+          <h1 className="text-[2.6rem] font-black leading-[0.95]">
+            <span className="bg-gradient-to-r from-amber-200 to-orange-400 bg-clip-text text-transparent">Salary</span>{" "}
+            <span className="bg-gradient-to-r from-lime-200 to-emerald-300 bg-clip-text text-transparent">Survival</span>
+          </h1>
+        </div>
         <p className="mt-4 text-lg text-neutral-300">
           First job. {rupees(SETTINGS.level1.salary)} in-hand. Rent is {rupees(SETTINGS.level1.rent)}, your friends have plans, and Mom
           wants to visit for Diwali. Survive {SETTINGS.level1.months} months without going broke.
@@ -52,15 +66,15 @@ export default function Welcome({ bestScore, savedMonth, onStart, onContinue, on
         )}
         {/* With a saved run, Continue is the main button and New game the second. */}
         {savedMonth !== null && (
-          <button autoFocus onClick={onContinue} className="h-14 w-full rounded-2xl bg-lime-300 text-lg font-bold text-neutral-950 active:scale-[0.98]">
+          <button ref={continueRef} onClick={onContinue} className="h-14 w-full rounded-2xl bg-lime-300 text-lg font-bold text-neutral-950 active:scale-[0.98]">
             Continue · Month {savedMonth}
           </button>
         )}
         <button
-          autoFocus={savedMonth === null}
+          ref={startRef}
           onClick={onStart}
           className={`h-14 w-full rounded-2xl text-lg font-bold active:scale-[0.98] ${
-            savedMonth === null ? "bg-neutral-900 text-white" : "bg-neutral-900 text-white ring-2 ring-neutral-700"
+            savedMonth === null ? "bg-lime-300 text-neutral-950 shadow-[0_8px_30px_rgba(190,242,100,0.35)]" : "bg-neutral-900 text-white ring-2 ring-neutral-700"
           }`}
         >
           {savedMonth === null ? "Start" : "New game"}

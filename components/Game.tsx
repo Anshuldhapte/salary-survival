@@ -3,7 +3,7 @@
 // All the rules live in lib/engine; this file only wires screens to them,
 // plus saving (lib/save), sound and screen shake (lib/feedback).
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import cardsData from "@/data/cards-level1.json";
 import { SETTINGS } from "@/lib/engine/settings";
 import { applyBudget, applyCard, applyScam, applyShop, endMonth, minimumDue, newGame } from "@/lib/engine/month";
@@ -26,6 +26,7 @@ import { setVoiceMuted } from "@/lib/voice";
 import { useFeedback } from "@/lib/feedback";
 import { useSystemReducedMotion } from "@/lib/useReducedMotion";
 import Welcome from "./Welcome";
+import Splash from "./Splash";
 import Payday from "./Payday";
 import Phone from "./Phone";
 import Budget from "./Budget";
@@ -36,12 +37,13 @@ import SettingsSheet from "./SettingsSheet";
 
 const ALL_CARDS = cardsData as Card[];
 
-type Screen = "welcome" | "phone" | "payday" | "budget" | "month" | "gig" | "month-end" | "level-end";
+type Screen = "splash" | "welcome" | "phone" | "payday" | "budget" | "month" | "gig" | "month-end" | "level-end";
 
 export default function Game() {
   const save = useSave();
   const systemReducedMotion = useSystemReducedMotion();
-  const [screen, setScreen] = useState<Screen>("welcome");
+  const [screen, setScreen] = useState<Screen>("splash"); // every visit opens on the logo
+  const endSplash = useCallback(() => setScreen((s) => (s === "splash" ? "welcome" : s)), []);
   const [game, setGame] = useState<GameState>(() => newGame(0));
   const [monthStart, setMonthStart] = useState<GameState>(game); // state before payday, for the score change
   const [doneIds, setDoneIds] = useState<string[]>([]); // cards decided this month
@@ -86,7 +88,9 @@ export default function Game() {
       setGame((g) => {
         if (g.seed !== state.seed || g.month !== month || startedMonth.current >= month) return g; // too late
         const next = { ...g, aiCards: [...g.aiCards, ...cards] };
-        saveRun(next); // the saved payday state gets them too, so a reload replays the same cards
+        // The saved payday state gets them too, so a reload replays the same cards. Saving
+        // tells other components to re-render, which React forbids mid-update: do it just after.
+        queueMicrotask(() => saveRun(next));
         return next;
       });
     });
@@ -204,6 +208,8 @@ export default function Game() {
 
   const screenView = (() => {
     switch (screen) {
+      case "splash":
+        return <Splash onDone={endSplash} />;
       case "welcome":
         return (
           <Welcome

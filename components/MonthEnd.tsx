@@ -45,10 +45,10 @@ export default function MonthEnd({ state, report, aiCoach, reduceMotion, onNext 
       <p className="pt-4 text-sm font-semibold uppercase tracking-widest text-neutral-400">Month {report.month} · Month end</p>
 
       {/* Money Health Score */}
-      <div className="mt-4 rounded-3xl bg-neutral-900 p-5 text-white ring-1 ring-white/10">
-        <p className="text-sm text-neutral-400">Money Health Score</p>
+      <div className="mt-4 rounded-3xl bg-gradient-to-br from-fuchsia-600 via-violet-600 to-indigo-700 p-5 text-white shadow-[0_12px_40px_rgba(168,85,247,0.35)]">
+        <p className="text-sm font-semibold text-white/80">Money Health Score</p>
         <p className="text-6xl font-black tabular-nums" aria-label={`Score ${report.scoreAfter}`}>{shownScore}</p>
-        <p className={`font-bold ${change >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+        <p className={`font-bold ${change >= 0 ? "text-lime-300" : "text-red-300"}`}>
           {change >= 0 ? "▲" : "▼"} {Math.abs(change)} this month
         </p>
       </div>
@@ -92,8 +92,8 @@ export default function MonthEnd({ state, report, aiCoach, reduceMotion, onNext 
       </div>
 
       {/* Coach line: the rule-based line at once; the AI's line replaces it when it arrives. */}
-      <div className="mt-4 rounded-2xl bg-neutral-900 p-4" aria-live="polite">
-        <p className="text-sm font-semibold uppercase tracking-widest text-neutral-400">Coach</p>
+      <div className="mt-4 rounded-2xl border-l-4 border-cyan-300 bg-neutral-900 p-4" aria-live="polite">
+        <p className="text-sm font-semibold uppercase tracking-widest text-cyan-300">Coach</p>
         <p key={aiCoach ? "ai" : "rule"} className={`mt-1 text-lg ${aiCoach && !reduceMotion ? "screen-enter" : ""}`}>
           {aiCoach?.line ?? report.coachLine}
         </p>
